@@ -11,6 +11,7 @@ import { createMatch } from './match.js';
 import { createCameraRig } from './cameraRig.js';
 import { createHud } from './hud.js';
 import { createPostFX } from './postfx.js';
+import { createCommentary } from './commentary.js';
 
 const params = new URLSearchParams(location.search);
 const SEED = parseInt(params.get('seed') || '7', 10);
@@ -61,10 +62,11 @@ ctx.camera = rig.camera;
 const hud = createHud({ match });
 const postfx = createPostFX(ctx, { camera: rig.camera });
 const input = createInput();
+const commentary = createCommentary({ match, rng: makeRng(SEED ^ 0x9e37) });
 
 rig.setMode(CAM_MODE);
 
-window.__APP = { scene, renderer, ball, teams, match, rig, THREE };
+window.__APP = { scene, renderer, ball, teams, match, rig, commentary, THREE };
 
 // --- Loop -------------------------------------------------------------------
 function simTick(dt) {
@@ -82,6 +84,7 @@ function frameUpdate(dt) {
   if (pitch.update) pitch.update(dt, match.state);
   rig.update(dt);
   hud.update(dt);
+  commentary.update(dt);
   if (postfx.update) postfx.update(dt);
 }
 

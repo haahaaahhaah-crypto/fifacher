@@ -82,18 +82,22 @@ export function forEachSeat(cb) {
   }
 }
 
+// Crests are ORIGINAL designs in each club's colours, drawn procedurally — the
+// clubs' real badges are their own property and are not reproduced here.
 export const TEAMS = {
   home: {
-    name: 'Breizh FC', abbr: 'BRZ',
-    primary: '#d1112b', secondary: '#141414',
-    shirt: '#d1112b', shirt2: '#141414', shorts: '#141414', socks: '#d1112b',
-    gk: '#2bb24c', accent: '#d1112b',
+    name: 'Sporting Club Draguignan', short: 'Draguignan', abbr: 'SCD',
+    primary: '#f4f6f8', secondary: '#15171a',
+    shirt: '#f4f6f8', shirt2: '#15171a', shorts: '#15171a', socks: '#f4f6f8',
+    gk: '#3fb950', accent: '#15171a',
+    crestInitials: 'SCD', founded: 1919,
   },
   away: {
-    name: 'Gallia United', abbr: 'GAL',
-    primary: '#f2f4f7', secondary: '#1c3f94',
-    shirt: '#f2f4f7', shirt2: '#1c3f94', shorts: '#1c3f94', socks: '#f2f4f7',
-    gk: '#f5a623', accent: '#1c3f94',
+    name: 'Stade Saint-Aubinais', short: 'Saint-Aubin', abbr: 'SSA',
+    primary: '#cc1122', secondary: '#141416',
+    shirt: '#cc1122', shirt2: '#141416', shorts: '#141416', socks: '#cc1122',
+    gk: '#f5a623', accent: '#cc1122',
+    crestInitials: 'SSA', founded: 1935,
   },
 };
 
@@ -101,6 +105,17 @@ export const VENUE = {
   name: 'Armor Park',
   competition: 'Ligue Fable',
   matchday: 'Matchday 34',
+};
+
+// One deliberately overpowered player, because the boss asked for him.
+// players.js flags him; match.js reads the flags.
+export const STAR = {
+  team: 'home',
+  number: 10,
+  name: 'ACHER',
+  first: 'Gabriel',
+  speedMult: 2.0,   // twice everyone else
+  alwaysScores: true,
 };
 
 // ---------------------------------------------------------------------------

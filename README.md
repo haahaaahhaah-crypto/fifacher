@@ -1,7 +1,24 @@
 # FIFACHER
 
 A broadcast-presentation football game built in Three.js. Night match at **Armor
-Park**: **Breizh FC** vs **Gallia United**.
+Park**: **Sporting Club Draguignan** (white/black) vs **Stade Saint-Aubinais**
+(red/black).
+
+> Crests are **original designs** in each club's colours, generated in code. The
+> clubs' real badges are their own property and are not reproduced here.
+
+### Gabriel Acher
+
+Draguignan's **#10 is a deliberate cheat code**. He runs at twice everyone
+else's top speed (16.9 m/s against ~8.5), his team-mates look for him ahead of
+any other pass, he will shoot from anywhere inside 60 m, and **every shot he
+takes is a goal** — the keeper is removed from the equation entirely for his
+attempts. Verified scoring from 6, 10, 16, 22, 28, 35, 45 and 55 m.
+
+When he is selected, a French commentator says his name over a rotating pool of
+increasingly unreasonable praise, using the browser's own speech synthesis (no
+audio files). Press **M** to mute. Browsers refuse speech until you have
+interacted with the page, so the first line arrives after your first input.
 
 Everything in the scene is generated in code — there is not a single image, model,
 font or audio file in the project. Grass, kits, crowd sprites, advertising boards,
@@ -57,8 +74,9 @@ defensive line.
 
 On a phone or tablet the game mounts a **floating thumbstick** (appears wherever
 your left thumb lands, so you never have to look for it) and a four-button pad
-laid out like the gamepad face buttons, plus SWITCH and SPRINT. Portrait shows a
-rotate prompt — a 105 × 68 m pitch has nowhere to go in a 9:16 frame.
+in the gamepad face-button diamond, labelled by **action** rather than by
+console letter — PASS, SHOOT, THRU, LOB — plus SWITCH and SPRINT. Portrait shows
+a rotate prompt: a 105 × 68 m pitch has nowhere to go in a 9:16 frame.
 
 Mobile also auto-selects the low-cost path: reduced crowd count, smaller
 textures, and device pixel ratio capped at 1.5 (phone panels report 3, which

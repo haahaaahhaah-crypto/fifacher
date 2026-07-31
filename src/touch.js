@@ -41,10 +41,10 @@ export function createTouchControls() {
       <div class="ft-stick-base"></div><div class="ft-stick-knob"></div>
     </div>
     <div class="ft-pad">
-      <button class="ft-btn ft-through" data-act="through">Y</button>
-      <button class="ft-btn ft-lob"     data-act="lofted">X</button>
-      <button class="ft-btn ft-pass"    data-act="pass">B</button>
-      <button class="ft-btn ft-shoot"   data-act="shoot">A</button>
+      <button class="ft-btn ft-through" data-act="through">THRU</button>
+      <button class="ft-btn ft-lob"     data-act="lofted">LOB</button>
+      <button class="ft-btn ft-pass"    data-act="pass">PASS</button>
+      <button class="ft-btn ft-shoot"   data-act="shoot">SHOOT</button>
     </div>
     <div class="ft-aux">
       <button class="ft-mini" data-act="switch">SWITCH</button>
@@ -68,7 +68,7 @@ export function createTouchControls() {
   .ft-pad{position:absolute;right:max(18px,env(safe-area-inset-right));
     bottom:max(22px,env(safe-area-inset-bottom));width:186px;height:186px;pointer-events:auto}
   .ft-btn{position:absolute;width:62px;height:62px;border-radius:50%;border:1.5px solid rgba(255,255,255,.34);
-    color:#fff;font:700 17px/1 inherit;background:rgba(14,18,26,.62);backdrop-filter:blur(8px);
+    color:#fff;font:700 12px/1 inherit;letter-spacing:.04em;background:rgba(14,18,26,.62);backdrop-filter:blur(8px);
     -webkit-backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,.4);touch-action:none;padding:0}
   .ft-btn:active,.ft-btn.on{transform:scale(.93);background:rgba(255,255,255,.28)}
   .ft-through{left:0;top:62px;border-color:rgba(120,220,160,.6)}
@@ -82,7 +82,7 @@ export function createTouchControls() {
     backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);touch-action:none}
   .ft-mini:active,.ft-mini.on{background:rgba(255,255,255,.3)}
   @media (max-height:420px){
-    .ft-pad{width:158px;height:158px} .ft-btn{width:52px;height:52px;font-size:15px}
+    .ft-pad{width:158px;height:158px} .ft-btn{width:52px;height:52px;font-size:10px}
     .ft-through{top:52px} .ft-lob{left:52px} .ft-pass{left:52px;top:104px} .ft-shoot{left:104px;top:52px}
     .ft-aux{bottom:max(184px,calc(env(safe-area-inset-bottom) + 184px))}
   }`;

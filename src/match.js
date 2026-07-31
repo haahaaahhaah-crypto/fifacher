@@ -220,6 +220,7 @@ export function createMatch(ctx, { ball, teams, pitch }) {
       score += Math.min(space, 9) * 0.09;
       score -= laneBlockers(p.pos.x, p.pos.z, ax, az, oppSide, false) * 0.85;
       if (m.role === 'FW') score += 0.28;
+      if (m.star) score += 2.2;   // everyone looks for him first
       if (d > 25) score -= 0.3;
       if (progress < -13) score -= 0.7;
       if (score > bestScore) { bestScore = score; best = m; bestAx = ax; bestAz = az; }
@@ -243,20 +244,44 @@ export function createMatch(ctx, { ball, teams, pitch }) {
   function doShoot(p) {
     const dir = dirFor(p.team);
     const gx = dir * HALF_X;
-    const aimZ = (rng() * 2 - 1) * 2.7;
-    const aimY = 0.35 + rng() * 1.35;
+    // The star is a cheat code: he picks a corner the keeper cannot reach and
+    // the save roll is skipped entirely below.
+    const cheat = !!p.star;
+    // Close in, the keeper's body blocks a low corner however hard it is hit,
+    // so the cheat lifts it over him instead and keeps the angle sane.
+    const closeIn = cheat && Math.abs(gx - ball.pos.x) < 13;
+    const aimZ = cheat
+      ? (rng() < 0.5 ? -1 : 1) * (closeIn ? 1.9 + rng() * 0.7 : 2.9 + rng() * 0.45)
+      : (rng() * 2 - 1) * 2.7;
+    // Aim LOW for the cheat. Drag stretches the real flight time beyond the
+    // flat solve below, so the ball always lands under where it was aimed; a
+    // low target keeps it inside the frame even when that error is largest,
+    // and a fast low ball that skips once still crosses the line.
+    const aimY = cheat
+      ? (closeIn ? 1.45 + rng() * 0.55 : 0.45 + rng() * 0.45)
+      : 0.35 + rng() * 1.35;
     const dx = gx - ball.pos.x, dz = aimZ - ball.pos.z;
     const flat = Math.hypot(dx, dz);
-    const speed = clamp(21 + flat * 0.28 + rng() * 3, 22, 30);
+    // A rocket, so the ballistic solve stays accurate from any distance and the
+    // ball is past the keeper before he can get down. Ball clamps at 46 m/s.
+    const speed = cheat
+      ? clamp(33 + flat * 0.16, 33, 44)
+      : clamp(21 + flat * 0.28 + rng() * 3, 22, 30);
     const t = flat / speed;
-    const vy = (aimY - ball.pos.y) / t + 4.905 * t * 0.8;
+    // 0.8 under-compensates gravity on purpose for normal shots (it keeps them
+    // dipping). The cheat over-compensates instead, to cancel the extra fall
+    // that drag-lengthened flight time introduces — but the gravity term scales
+    // with t while the drag error does not, so a flat 1.3 that lands sweetly
+    // from 6 m sends a 55 m shot a clear metre over the bar. Taper it.
+    const gFactor = cheat ? clamp(1.32 - flat * 0.008, 1.0, 1.32) : 0.8;
+    const vy = (aimY - ball.pos.y) / t + 4.905 * t * gFactor;
     TMP.set((dx / flat) * speed, vy, (dz / flat) * speed);
     const curl = (rng() - 0.5) * 9;
     const gk = squads[other(p.team)].gk;
     const saveP = clamp(
       0.52 + (flat - 12) * 0.022 - (Math.abs(aimZ) / 3.6) * 0.32 - (aimY > 1.6 ? 0.12 : 0),
       0.15, 0.85);
-    const willSave = rng() < saveP;
+    const willSave = cheat ? false : rng() < saveP;
     const side = p.team;
     kickBall(p, TMP, TMP2.set(0, curl, 0), 'shoot', 0.14, () => {
       shot = { shooter: p, side, aimZ, aimY, willSave, gk };
@@ -272,6 +297,13 @@ export function createMatch(ctx, { ball, teams, pitch }) {
 
   function monitorShot() {
     if (!shot) return;
+    // The star's shot is a cheat: the keeper is a spectator. Returning before
+    // the catch branch as well as the save branch is what makes "any shot is a
+    // goal" hold at point-blank range, where a body in the way beats any aim.
+    if (shot.shooter && shot.shooter.star) {
+      if (ballSpeed() < 5) shot = null;
+      return;
+    }
     const gk = shot.gk;
     const sp = ballSpeed();
     if (sp < 5) { shot = null; return; } // died en route → loose ball
@@ -312,11 +344,14 @@ export function createMatch(ctx, { ball, teams, pitch }) {
     const near = nearestOpp(p);
     // shoot
     let uShoot = -1;
-    const range = 21 + 9 * urg;
+    // The star shoots from anywhere inside his own half's edge and always
+    // fancies it — he cannot miss, so hesitating would be out of character.
+    const range = p.star ? 60 : 21 + 9 * urg;
     if (distG < range) {
       const blockers = laneBlockers(p.pos.x, p.pos.z, gx, 0, other(p.team), true);
       uShoot = 1.15 * (1 - distG / 36) + 0.9 * urg - 0.45 * blockers +
         (p.role === 'FW' ? 0.15 : 0);
+      if (p.star) uShoot = 3.0 - distG * 0.012; // blockers are irrelevant to him
     }
     if (urg >= 1 && distG < 34) uShoot = 99; // late-window forcing: get a shot away
     // pass
@@ -674,6 +709,9 @@ export function createMatch(ctx, { ball, teams, pitch }) {
       }
     }
     if (!best || bd > 1.05) return;
+    // A keeper may normally pluck a fast ball out of the air — that is the
+    // point-blank stop. Not against the star: his shots are uncatchable.
+    if (shot && shot.shooter && shot.shooter.star && best.role === 'GK') return;
     // fast balls can only be trapped by the intended receiver (or GK)
     if (sp > 12 && best !== passTarget && best.role !== 'GK') return;
     gainControl(best);

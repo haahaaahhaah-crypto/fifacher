@@ -27,7 +27,7 @@
 // soles, noses, hair rims) shade correctly without analytic normals.
 // ---------------------------------------------------------------------------
 import * as THREE from 'three';
-import { TEAMS, makeCanvasTexture, clamp, lerp, damp, angleLerp } from './util.js';
+import { TEAMS, STAR, makeCanvasTexture, clamp, lerp, damp, angleLerp } from './util.js';
 
 const TAU = Math.PI * 2;
 const smooth01 = (x) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
@@ -79,23 +79,25 @@ const HAIR_STYLES = [
 ];
 const EYE_COLORS = ['#3b2a1c', '#4a3220', '#2e2118', '#3d4a3a', '#3a4756'];
 
+// Sporting Club Draguignan — Provençal surnames. #10 is the star.
 const HOME_SQUAD = [
-  { n: 1, name: 'CORLAY', role: 'GK' },
-  { n: 2, name: 'TANGUY', role: 'DF' }, { n: 4, name: 'MORVAN', role: 'DF' },
-  { n: 5, name: 'KERHERVE', role: 'DF' }, { n: 3, name: 'LE BRAS', role: 'DF' },
-  { n: 6, name: 'GUIVARCH', role: 'MF' }, { n: 8, name: 'RIOU', role: 'MF' },
-  { n: 10, name: 'QUEMENER', role: 'MF' },
-  { n: 7, name: 'LE GOFF', role: 'FW' }, { n: 9, name: 'BIHAN', role: 'FW' },
-  { n: 11, name: 'CADIOU', role: 'FW' },
+  { n: 1, name: 'FERRAUD', role: 'GK' },
+  { n: 2, name: 'BLANC', role: 'DF' }, { n: 4, name: 'MISTRAL', role: 'DF' },
+  { n: 5, name: 'ROUBAUD', role: 'DF' }, { n: 3, name: 'AUDIBERT', role: 'DF' },
+  { n: 6, name: 'GIRAUD', role: 'MF' }, { n: 8, name: 'PASCAL', role: 'MF' },
+  { n: 10, name: STAR.name, role: 'FW', star: true },
+  { n: 7, name: 'ESTEVE', role: 'FW' }, { n: 9, name: 'MARTEL', role: 'FW' },
+  { n: 11, name: 'VIDAL', role: 'FW' },
 ];
+// Stade Saint-Aubinais — Breton/Ille-et-Vilaine surnames.
 const AWAY_SQUAD = [
-  { n: 1, name: 'VERHOEVEN', role: 'GK' },
-  { n: 2, name: 'DELCOURT', role: 'DF' }, { n: 4, name: 'MAZIERE', role: 'DF' },
-  { n: 5, name: 'OKAFOR', role: 'DF' }, { n: 3, name: 'SORGAARD', role: 'DF' },
-  { n: 6, name: 'BELMADI', role: 'MF' }, { n: 8, name: 'ROCHETEAU', role: 'MF' },
-  { n: 10, name: 'IVERSEN', role: 'MF' },
-  { n: 7, name: 'SILVA', role: 'FW' }, { n: 9, name: 'KOVACS', role: 'FW' },
-  { n: 11, name: 'MOREAU', role: 'FW' },
+  { n: 1, name: 'HAMON', role: 'GK' },
+  { n: 2, name: 'GAUTIER', role: 'DF' }, { n: 4, name: 'LEMOINE', role: 'DF' },
+  { n: 5, name: 'RENOUARD', role: 'DF' }, { n: 3, name: 'BOSCHER', role: 'DF' },
+  { n: 6, name: 'JOUAULT', role: 'MF' }, { n: 8, name: 'DELAUNAY', role: 'MF' },
+  { n: 10, name: 'GERNIGON', role: 'MF' },
+  { n: 7, name: 'TREHOREL', role: 'FW' }, { n: 9, name: 'RUELLAN', role: 'FW' },
+  { n: 11, name: 'MAHE', role: 'FW' },
 ];
 
 // 4-3-3 default spots (home attacks +X; away mirrored). GK first.
@@ -2219,6 +2221,7 @@ function createPlayer(ctx, spec) {
     vel,
     facing,
     maxSpeed: spec.maxSpeed,
+    star: !!spec.star,          // match.js: this one never misses
 
     moveTo(targetV3, speed01) {
       target.set(targetV3.x, 0, targetV3.z);
@@ -2400,6 +2403,10 @@ function castSpec(ctx, teamKey, sq, idx, xSign) {
   else if (role === 'MF') { height = 1.78 + (rng() - 0.5) * 0.06; maxSpeed = 8.2 + rng() * 0.3; }
   else if (role === 'FW') { height = 1.80 + (rng() - 0.5) * 0.09; maxSpeed = 8.4 + rng() * 0.3; }
   else { height = 1.78; maxSpeed = 7.2; }
+  // The one cheat code on the pitch. Drawn AFTER the rng calls above so that
+  // flagging him does not shift anybody else's appearance.
+  const isStar = !isRef && teamKey === STAR.team && sq.n === STAR.number;
+  if (isStar) maxSpeed *= STAR.speedMult;
   const skin = SKIN_TONES[Math.floor(rng() * SKIN_TONES.length)];
   const hair = HAIR_COLORS[Math.floor(rng() * HAIR_COLORS.length)];
   // Baldness is CAST, not rolled: with a shared rng a lucky streak used to put
@@ -2431,6 +2438,7 @@ function castSpec(ctx, teamKey, sq, idx, xSign) {
     number: isRef ? 0 : sq.n,
     name: isRef ? 'GUILLOU' : sq.name,
     displayName: isRef ? 'GUILLOU' : sq.name,
+    star: isStar,
     role,
     height: clamp(height, 1.72, 1.93),
     build: 0.96 + rng() * 0.13,

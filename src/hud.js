@@ -275,7 +275,10 @@ export function createHud({ match } = {}) {
     const abbr = el('fh-crest-abbr', band, 'span');
     abbr.style.fontSize = (opts.fontSize || Math.round(bandH * 0.62)) + 'px';
     abbr.style.color = luminance(T.secondary) > 0.6 ? '#10141c' : '#ffffff';
-    setText(abbr, opts.mono ? T.abbr.charAt(0) : T.abbr);
+    // Both clubs abbreviate to an S-word, so a single-letter monogram reads as
+    // the same badge twice. Always show the full abbreviation, just tighter.
+    setText(abbr, T.abbr);
+    if (opts.mono) abbr.style.fontSize = Math.max(6, Math.round(bandH * 0.46)) + 'px';
     return drop;
   }
 
