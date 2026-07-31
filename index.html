@@ -8,7 +8,22 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>FIFACHER — Armor Park</title>
+  <meta name="apple-mobile-web-app-title" content="FIFAcher" />
+  <meta name="application-name" content="FIFAcher" />
+  <title>FIFAcher</title>
+
+  <!-- Home-screen install (Android/Chrome reads the manifest; iOS reads the
+       apple-touch-icon). The SVG favicon is for desktop tabs; the 32px PNG is
+       the fallback for browsers that don't take SVG. -->
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+
+  <meta property="og:title" content="FIFAcher" />
+  <meta property="og:description" content="Broadcast-presentation football in Three.js. Everything procedural, no assets." />
+  <meta property="og:image" content="./icons/icon-512.png" />
+  <meta name="twitter:card" content="summary_large_image" />
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body {

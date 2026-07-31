@@ -47,12 +47,34 @@ Both supers must be declared `FW`: roles drive the formation slot, and a fourth
 declared forward gets pushed into central midfield — which is exactly where #10
 ended up in an earlier build, 67 m from goal, never shooting.
 
-When either super is selected, a French commentator says his name over a rotating
-pool of increasingly unreasonable praise, using the browser's own speech synthesis
-(no audio files). Each brother gets his own vocal pitch and his own flavour
-lines, plus a shared one for switching straight between them. Press **M** to
-mute. Browsers refuse speech until you have interacted with the page, so the
-first line arrives after your first input.
+### Commentary
+
+Spoken with the browser's own speech synthesis — **no audio files**. Two casts:
+
+- **Gabriel and Mathieu** get the full play-by-play voice: name plus a line of
+  increasingly unreasonable praise, with personal lines each.
+- **Everyone else in the family** gets their **first name only**, hurled by a
+  second, deliberately more excitable voice (higher, faster).
+
+The two voices are picked from the platform's installed French voices — the
+play-by-play cast prefers Thomas/Jacques/Daniel, the hype cast prefers a
+different one (Marie/Amélie), and novelty voices (Grandma, Rocko…) are excluded.
+Rate and pitch jitter a few percent per line, because identical prosody every
+time is most of what reads as "robot".
+
+A **subtitle** always appears, so the commentary is visible even on a muted
+device or one with no French voice installed. Press **M** to mute.
+
+Browsers refuse speech until you have interacted with the page, so the first
+line arrives after your first tap or keypress.
+
+> **Voice quality is bounded by the OS.** The Web Speech API only exposes voices
+> the system already has; genuinely neural-sounding speech would mean either a
+> model download or a cloud TTS call, and this project ships no assets and makes
+> no network requests. Installing better French voices at OS level (macOS:
+> System Settings → Accessibility → Spoken Content → System Voice → Manage
+> Voices; Android: Google Text-to-speech) improves it immediately, with no code
+> change.
 
 Everything in the scene is generated in code — there is not a single image, model,
 font or audio file in the project. Grass, kits, crowd sprites, advertising boards,
@@ -60,13 +82,20 @@ concrete and the night sky are all painted onto canvases at load time; the playe
 are procedurally-built skinned meshes animated by code rather than by animation
 clips.
 
-**Play it: <http://blog.mathieuacher.com/fifacher/>**
+**Play it: <https://blog.mathieuacher.com/fifacher/>**
 
 ## Run it locally
 
 ```bash
 npm run serve          # http://localhost:8017
 ```
+
+### Install it on a phone
+
+Open the site in Chrome on Android and choose **Add to Home screen**. The web
+manifest gives it the FIFAcher name, icon and a landscape, fullscreen launch.
+iOS: Share → Add to Home Screen. **Use the `https://` URL** — home-screen
+install and some browser APIs require a secure context.
 
 Any static server works — three.js is vendored into `vendor/`, so the site needs
 no build step, no CDN and no `npm install` to run. `npm install` is only needed
@@ -176,6 +205,8 @@ tools/shots.sh shots/rN [seed]         # the ten-angle review set
 node tools/simcheck.js [secs] [seed]   # headless gameplay stats: goals, shape, touches
 node tools/perf.js [cam] [secs] --gpu  # frame timings + real WebGL renderer string
 node tools/rendercost.mjs              # true render cost (gl.finish, ignores vsync)
+node tools/makeicons.mjs               # rasterise icon.svg to the PNG icon set
+node tools/voicediag.mjs               # real-browser check of the spoken commentary
 node tools/inputcheck.js               # asserts the keyboard drives the controlled player
 node tools/fakepad.mjs                 # injects a synthetic pad to verify button/stick mapping
 ```
