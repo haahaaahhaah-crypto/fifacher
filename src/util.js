@@ -107,7 +107,7 @@ export const VENUE = {
   matchday: 'Matchday 34',
 };
 
-// The Acher family XI. Draguignan are ten Achers plus a hired goalkeeper.
+// The Acher family XI — all eleven, goalkeeper included.
 //
 // `superStar: true` is the full cheat — double pace AND every shot is a goal
 // (match.js reads player.star for that). The rest of the family get signature
@@ -121,6 +121,8 @@ export const ACHERS = [
   { team: 'home', number: 7, shirtName: 'M. ACHER', first: 'Mathieu',
     spoken: 'Mathieu Acher', speedMult: 2.0, superStar: true, hair: '#2f7de1' },
   // — the rest of the family —
+  { team: 'home', number: 1, shirtName: 'FRANCETTE', first: 'Francette',
+    spoken: 'Francette', speedMult: 1.06, hair: '#fbbf24' },
   { team: 'home', number: 9, shirtName: 'LÉA', first: 'Léa',
     spoken: 'Léa Acher', speedMult: 1.16, hair: '#d94f9a' },
   { team: 'home', number: 2, shirtName: 'ANAÉ', first: 'Anaé',

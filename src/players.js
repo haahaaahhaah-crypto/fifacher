@@ -79,14 +79,13 @@ const HAIR_STYLES = [
 ];
 const EYE_COLORS = ['#3b2a1c', '#4a3220', '#2e2118', '#3d4a3a', '#3a4756'];
 
-// Sporting Club Draguignan — the Acher family XI. Ten Achers and a hired
-// goalkeeper, the only man in the side not related to the rest. Shirt names use
-// FIRST names, because "ACHER" on ten backs tells you nothing.
+// Sporting Club Draguignan — the Acher family XI, goalkeeper included. Shirt
+// names use FIRST names, because "ACHER" on eleven backs tells you nothing.
 // Roles drive the formation slot, so the two supers must be declared FW to sit
 // in the front three: a fourth declared forward gets pushed into central
 // midfield, 67 m from goal and below his own shooting range.
 const HOME_SQUAD = [
-  { n: 1, name: 'FERRAUD', role: 'GK' },
+  { n: 1, name: 'FRANCETTE', role: 'GK' },
   { n: 2, name: 'ANAÉ', role: 'DF' }, { n: 4, name: 'ALAIN', role: 'DF' },
   { n: 5, name: 'AUGUSTINE', role: 'DF' }, { n: 3, name: 'ROXANE', role: 'DF' },
   { n: 6, name: 'ADRIEN', role: 'MF' }, { n: 8, name: 'ÉLISE', role: 'MF' },

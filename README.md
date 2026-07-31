@@ -9,13 +9,13 @@ Park**: **Sporting Club Draguignan** (white/black) vs **Stade Saint-Aubinais**
 
 ### The Acher family XI
 
-Draguignan are **ten Achers and a hired goalkeeper** — Ferraud in goal is the
-only man in the side not related to the rest. Shirts carry FIRST names, because
-"ACHER" on ten backs tells you nothing. Every Acher has a signature hair colour.
+Draguignan are **eleven Achers**, goalkeeper included. Shirts carry FIRST names,
+because "ACHER" on eleven backs tells you nothing. Every Acher has a signature
+hair colour.
 
 | # | Player | Role | Hair | Top speed |
 | --- | --- | --- | --- | --- |
-| 1 | Ferraud *(not family)* | GK | — | 7.6 |
+| 1 | **Francette** | GK | amber | 8.1 |
 | 2 | **Anaé** Acher | DF | teal | 9.5 |
 | 3 | **Roxane** Acher | DF | violet | 9.4 |
 | 4 | **Alain** Acher | DF | steel grey | 9.2 |
@@ -56,11 +56,19 @@ Spoken with the browser's own speech synthesis — **no audio files**. Two casts
 - **Everyone else in the family** gets their **first name only**, hurled by a
   second, deliberately more excitable voice (higher, faster).
 
-The two voices are picked from the platform's installed French voices — the
-play-by-play cast prefers Thomas/Jacques/Daniel, the hype cast prefers a
-different one (Marie/Amélie), and novelty voices (Grandma, Rocko…) are excluded.
-Rate and pitch jitter a few percent per line, because identical prosody every
-time is most of what reads as "robot".
+The two voices are picked from the platform's installed French voices in an
+explicit priority order — play-by-play prefers Thomas/Jacques/Nicolas, the hype
+cast prefers a different one (Marie/Amélie), and novelty voices (Grandma,
+Rocko…) are excluded. On macOS this resolves to **Thomas** and **Marie**. Rate
+and pitch jitter a few percent per line, because identical prosody every time is
+most of what reads as "robot".
+
+**A listed voice can be silently mute.** Chrome on macOS offers
+`Daniel (French (France))`, accepts it, and then never produces a sound — which
+is exactly why the two supers were silent for a while when an earlier version
+picked voices by regex over list order. Every utterance is now watched: if it
+has not started within 900 ms, that voice is blacklisted for the session and the
+line is retried with no explicit voice, falling back to the system default.
 
 A **subtitle** always appears, so the commentary is visible even on a muted
 device or one with no French voice installed. Press **M** to mute.

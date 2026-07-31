@@ -131,8 +131,18 @@ export function createCommentary({ match, rng }) {
   // for the commentator, ensure the two casts are never the same voice, and
   // vary rate/pitch slightly per line so it stops sounding metronomic.
   const NOVELTY = /grandma|grandpa|rocko|shelley|sandy|bubbles|bells|boing|jester|organ|trinoids|whisper|wobble|zarvox|superstar|bad news|good news/i;
-  const PREFERRED = /thomas|jacques|daniel|nicolas|henri|paul/i;   // play-by-play
-  const HYPE_PREF = /marie|amelie|amélie|audrey|chantal|virginie|celine|céline/i;
+  // ORDERED preference, not a regex over list order. A regex picked whichever
+  // matching voice happened to come first, and on macOS that was
+  // "Daniel (French (France))" — a voice Chrome lists but which never produces
+  // audio. That is the whole reason the supers were silent while the family
+  // (on a different voice) spoke fine.
+  const MAIN_ORDER = ['Thomas', 'Jacques', 'Nicolas', 'Henri', 'Paul', 'Eddy'];
+  const HYPE_ORDER = ['Marie', 'Amélie', 'Amelie', 'Audrey', 'Chantal', 'Virginie', 'Flo'];
+
+  // Voices that were selected but produced no audio. Populated at runtime by
+  // the watchdog in say(), so a dud is only ever heard once — on any platform,
+  // not just the one this was written on.
+  const badVoices = new Set();
 
   let voices = { main: null, hype: null, resolved: false };
   function resolveVoices() {
@@ -141,11 +151,18 @@ export function createCommentary({ match, rng }) {
     if (!all.length) return voices;                 // try again next line
     const fr = all.filter((v) => /^fr[-_]/i.test(v.lang));
     const frFR = fr.filter((v) => /^fr[-_]FR/i.test(v.lang));
-    const pool = frFR.length ? frFR : fr;
+    const pool = (frFR.length ? frFR : fr).filter((v) => !badVoices.has(v.name));
     const clean = pool.filter((v) => !NOVELTY.test(v.name));
-    const main = clean.find((v) => PREFERRED.test(v.name)) || clean[0] || pool[0] || null;
-    const hype = clean.find((v) => HYPE_PREF.test(v.name) && v !== main)
-      || clean.find((v) => v !== main) || pool.find((v) => v !== main) || main;
+    const byOrder = (order, exclude) => {
+      for (const want of order) {
+        const hit = clean.find((v) => v !== exclude &&
+          v.name.toLowerCase().startsWith(want.toLowerCase()));
+        if (hit) return hit;
+      }
+      return clean.find((v) => v !== exclude) || pool.find((v) => v !== exclude) || null;
+    };
+    const main = byOrder(MAIN_ORDER, null);
+    const hype = byOrder(HYPE_ORDER, main) || main;
     voices = { main, hype, resolved: !!main };
     return voices;
   }
@@ -163,7 +180,7 @@ export function createCommentary({ match, rng }) {
       // Assigning a non-SpeechSynthesisVoice throws; the lang hint alone is
       // enough, so never let the voice lookup take the whole line down.
       try {
-        const chosen = opts.hype ? v.hype : v.main;
+        const chosen = opts.forceDefaultVoice ? null : (opts.hype ? v.hype : v.main);
         if (chosen) u.voice = chosen;
       } catch (e) { /* lang wins */ }
       u.lang = 'fr-FR';
@@ -173,7 +190,26 @@ export function createCommentary({ match, rng }) {
       u.rate = clampNum((opts.rate || 1.0) + jitter, 0.5, 2);
       u.pitch = clampNum((opts.pitch || 1.0) + jitter * 0.8, 0.4, 2);
       u.volume = 1;
+
+      // Watchdog: a voice can be listed, accepted, and simply never speak.
+      // If nothing starts, blacklist that voice, re-resolve, and retry once
+      // with no explicit voice at all — the lang hint alone falls back to the
+      // system default, which is the one thing always guaranteed to work.
+      const chosenName = u.voice && u.voice.name;
+      let started = false;
+      u.onstart = () => { started = true; };
       u.onerror = (e) => { state.lastError = (e && e.error) || 'error'; };
+      if (!opts.isRetry && chosenName) {
+        setTimeout(() => {
+          if (started || !synth) return;
+          badVoices.add(chosenName);
+          voices.resolved = false;
+          state.lastError = 'no-audio:' + chosenName;
+          try { synth.cancel(); } catch (e2) { /* ignore */ }
+          say(text, { ...opts, isRetry: true, forceDefaultVoice: true });
+        }, 900);
+      }
+
       if (synth.speaking || synth.pending) synth.cancel();
       synth.speak(u);
     } catch (e) { state.lastError = String(e); }
