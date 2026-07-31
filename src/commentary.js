@@ -194,6 +194,7 @@ export function createCommentary({ match, rng }) {
   // the watchdog in say(), so a dud is only ever heard once — on any platform,
   // not just the one this was written on.
   const badVoices = new Set();
+  let speakGen = 0;   // see the watchdog in say()
 
   let voices = { main: null, hype: null, resolved: false };
   function resolveVoices() {
@@ -248,17 +249,23 @@ export function createCommentary({ match, rng }) {
       // system default, which is the one thing always guaranteed to work.
       const chosenName = u.voice && u.voice.name;
       let started = false;
+      // Generation token. The watchdog below must not blame the VOICE when the
+      // real reason a line never started is that we cancelled it ourselves to
+      // make way for a newer one — that misdiagnosis blacklisted perfectly good
+      // voices one by one and eventually elected the dud we were avoiding.
+      const myGen = ++speakGen;
       u.onstart = () => { started = true; };
       u.onerror = (e) => { state.lastError = (e && e.error) || 'error'; };
       if (!opts.isRetry && chosenName) {
         setTimeout(() => {
           if (started || !synth) return;
+          if (myGen !== speakGen) return;      // superseded, not broken
           badVoices.add(chosenName);
           voices.resolved = false;
           state.lastError = 'no-audio:' + chosenName;
           try { synth.cancel(); } catch (e2) { /* ignore */ }
           say(text, { ...opts, isRetry: true, forceDefaultVoice: true });
-        }, 900);
+        }, 1100);
       }
 
       if (synth.speaking || synth.pending) synth.cancel();
@@ -300,6 +307,9 @@ export function createCommentary({ match, rng }) {
   let announcedFor = null;
   let lastPoss = null;
   let quietFor = 0;
+  let spotlightCd = 10;
+  let now = 0;                 // seconds since start, for the spotlight
+  const lastHeard = new Map(); // player number -> when last named
   let cooldown = 0;
   let pendingLine = null;
   let lastNumber = null;
@@ -349,6 +359,7 @@ export function createCommentary({ match, rng }) {
       subtitle('SON', state.muted ? 'coupé' : 'activé', 'touche M');
     },
     update(dt) {
+      now += dt;
       if (cooldown > 0) cooldown -= dt;
       if (ambientCd > 0) ambientCd -= dt;
       if (barT > 0) { barT -= dt; if (barT <= 0 && bar) bar.classList.remove('on'); }
@@ -361,10 +372,37 @@ export function createCommentary({ match, rng }) {
         lastPoss = poss;
       }
       // Idle colour: if nothing has been said for a while, sell the atmosphere.
+      // Rotating spotlight on its own clock. Gating it on a quiet spell meant
+      // it never fired at all: with goals flowing there is never 13 s of
+      // silence, so the four defenders stayed permanently unnamed.
+      spotlightCd -= dt;
+      if (spotlightCd <= 0 && cooldown <= 0 && !pendingLine && state.unlocked && !capture) {
+        // Supers are excluded: they already own the microphone. The spotlight
+        // exists for the players the ball never reaches.
+        let pickRec = null, oldest = -1;
+        for (const a of ACHERS) {
+          if (a.superStar) continue;
+          const age = now - (lastHeard.get(a.number) || -999);
+          if (age > oldest) { oldest = age; pickRec = a; }
+        }
+        if (pickRec) {
+          lastHeard.set(pickRec.number, now);
+          say(`${pickRec.first} !`, { hype: true, rate: 1.28, pitch: 1.44 });
+          subtitle(pickRec.first, '!', state.muted ? 'son coupé — touche M' : null);
+          cooldown = Math.max(cooldown, 4);
+        }
+        spotlightCd = 15 + rnd() * 9;
+      }
+
       quietFor += dt;
-      if (quietFor > 26) {
+      if (quietFor > 20) {
         const sc = match.state && match.state.score;
         const rout = sc && sc.home - sc.away >= 3;
+        // Rotating spotlight. Measured selection time over 400 s: the two
+        // supers take 47%, the front six take nearly all the rest, and the
+        // centre-backs get under 1% — Anaé was never selected once. Gating
+        // every mention on selection means half the family is simply never
+        // named. So during a quiet spell, name whoever has waited longest.
         ambient(rout && rnd() < 0.5 ? 'dominance' : 'crowd', 16);
         quietFor = 0;
       }
@@ -393,6 +431,7 @@ export function createCommentary({ match, rng }) {
           cooldown = 5 + rnd() * 3;
         }
         lastNumber = rec.number;
+        lastHeard.set(rec.number, now);
       }
 
       if (pendingLine) {

@@ -70,6 +70,12 @@ picked voices by regex over list order. Every utterance is now watched: if it
 has not started within 900 ms, that voice is blacklisted for the session and the
 line is retried with no explicit voice, falling back to the system default.
 
+**A rotating spotlight names the players the ball never reaches.** Measured
+selection time over 400 s: the two supers take 47%, the front six take nearly
+all the rest, the centre-backs under 1% — Anaé was never selected once. Gating
+every mention on selection meant half the family was simply never named, so a
+separate timer periodically shouts whichever non-super Acher has waited longest.
+
 It also comments on the **match**, not just on players: turnovers ("Cadeau ! Un
 cadeau à l'adversaire !"), balls out of play, saves, and the atmosphere in the
 Dracénie — fired off real match events and possession changes, on a slower
@@ -168,11 +174,24 @@ touchscreen laptop keeps its keyboard controls and a clean screen.
 ## Stadium atmosphere
 
 `audio.js` synthesises the sound live with Web Audio — **no audio files**, same
-rule as everything else. A pink-noise crowd bed whose level *and brightness*
-both track match excitement; a terrace chant (kick drum, massed claps, a sung
-two-note figure) scheduled on the audio clock rather than from
-requestAnimationFrame, because rAF jitter is audible as unsteady rhythm; a roar
-with whistles on every goal; and an **original** walk-out fanfare at kickoff.
+rule as everything else.
+
+- **Brouhaha** — four decorrelated noise bands (body at 180 Hz, babble at
+  520 Hz, movement at 1.25 kHz, air at 3.2 kHz), each with its own slow swell.
+  One filtered noise source reads as radio static; independent drifting bands
+  read as a crowd. Sparse single voices — whistles, shouts — cut through, because
+  a steady bed with no transients still sounds synthetic.
+- **Cicadas** — Draguignan is in Provence. A cicada is a narrow noise band
+  amplitude-modulated at 40–70 Hz: the buzz *is* the modulation. They wind up,
+  hold, wind down, and thin out as the crowd lifts.
+- **Chant** — kick, massed claps and a sung two-note figure, but only once the
+  crowd is genuinely up. A drum loop over a quiet match is what made the first
+  version sound like a toy.
+- **Roar** with whistles on every goal, and an **original** walk-out fanfare at
+  kickoff.
+
+Patterns are scheduled on the AudioContext clock, never from
+requestAnimationFrame — rAF jitter is audible as unsteady rhythm.
 
 > **Why not a real anthem?** Chants like *Aux armes* and songs like *Jump* are
 > copyrighted recordings. Shipping them in a public repository would be

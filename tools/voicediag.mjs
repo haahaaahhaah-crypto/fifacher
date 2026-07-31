@@ -19,7 +19,7 @@ await page.evaluateOnNewDocument(() => {
 await page.goto('http://localhost:8017/index.html?live=1',{waitUntil:'networkidle0',timeout:60000});
 await new Promise(r=>setTimeout(r,2000));
 await page.mouse.click(640,400);
-for (let i=0;i<45;i++) await new Promise(r=>setTimeout(r,1000));
+for (let i=0;i<110;i++) await new Promise(r=>setTimeout(r,1000));
 const out = await page.evaluate(()=>({spoken:window.__spoken, dbg:window.__APP.commentary.debug()}));
 console.log('voices chosen:', JSON.stringify(out.dbg.voices));
 console.log('lastError:', out.dbg.lastError);
