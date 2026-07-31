@@ -9,14 +9,17 @@ concrete and the night sky are all painted onto canvases at load time; the playe
 are procedurally-built skinned meshes animated by code rather than by animation
 clips.
 
-## Run it
+**Play it: <https://acherm.github.io/fifacher/>**
+
+## Run it locally
 
 ```bash
-npm install
 npm run serve          # http://localhost:8017
 ```
 
-Open <http://localhost:8017>. Requires a WebGL2 browser.
+Any static server works — three.js is vendored into `vendor/`, so the site needs
+no build step, no CDN and no `npm install` to run. `npm install` is only needed
+for the headless tooling in `tools/`. Requires a WebGL2 browser.
 
 ## Controls
 
@@ -49,6 +52,21 @@ ball ignores feet and plays into the *space* ahead of a runner, weighted toward
 whichever direction you're holding the stick — hold toward the player you want
 and it will pick him. The lofted version chips the same ball over the last
 defensive line.
+
+### Mobile
+
+On a phone or tablet the game mounts a **floating thumbstick** (appears wherever
+your left thumb lands, so you never have to look for it) and a four-button pad
+laid out like the gamepad face buttons, plus SWITCH and SPRINT. Portrait shows a
+rotate prompt — a 105 × 68 m pitch has nowhere to go in a 9:16 frame.
+
+Mobile also auto-selects the low-cost path: reduced crowd count, smaller
+textures, and device pixel ratio capped at 1.5 (phone panels report 3, which
+would render four times the pixels for detail invisible at arm's length).
+Override with `?quality=high` if you want to push it.
+
+Touch controls mount only when the **primary** pointer is coarse, so a
+touchscreen laptop keeps its keyboard controls and a clean screen.
 
 ## URL parameters
 
