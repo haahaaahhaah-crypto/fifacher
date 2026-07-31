@@ -22,17 +22,23 @@ import { ACHERS } from './util.js';
 // specific players happened to be selected, which reads as "the sound is
 // broken".
 
+// "But" must be spelled correctly or the synthesiser reads it as a nonsense
+// word. The drama comes from repetition and prosody, not from stretched vowels.
+const BUT = 'But ! But ! Buuut !';
+
 const GRAND = [
-  'Quel joueur incroyable !',
-  'Une technique surnaturelle !',
-  'Il est absolument intouchable ce soir.',
-  'Le meilleur joueur du monde, tout simplement.',
-  'Quelle classe ! Quelle élégance !',
-  'Personne ne peut l’arrêter.',
-  'Un génie du ballon rond.',
-  'Extraordinaire ! Tout simplement extraordinaire.',
-  'Une vitesse hallucinante !',
-  'Il est dans un autre monde.',
+  'Mais quel joueur, c’est absolument phénoménal !',
+  'Une technique venue d’une autre planète, mesdames et messieurs !',
+  'Il est intouchable, IN-TOU-CHABLE ce soir !',
+  'Le meilleur joueur de tous les temps, et je pèse mes mots !',
+  'Quelle classe ! Quelle élégance ! C’est du grand art !',
+  'Personne, absolument personne ne peut l’arrêter !',
+  'Un génie ! Un monstre ! Un extraterrestre du ballon rond !',
+  'Extraordinaire ! In-cro-yable ! Je n’ai jamais vu ça !',
+  'Une vitesse absolument hallucinante, il vole littéralement !',
+  'Il est dans un autre monde, dans une autre galaxie !',
+  'Arrêtez tout, regardez ce joueur !',
+  'C’est indécent ! C’est presque de la triche !',
 ];
 
 const FAMILY = [
@@ -50,8 +56,11 @@ const FAMILY = [
 
 // A couple of personal lines each, so nobody sounds interchangeable.
 const OWN = {
-  10: ['Le magicien de Draguignan !', 'La foudre en personne !', 'Il a le feu aux crampons !'],
-  7: ['L’architecte du jeu !', 'Il voit le football avant tout le monde.', 'Le cerveau de cette équipe !'],
+  10: ['LE MAGICIEN DE DRAGUIGNAN !', 'La foudre en personne, mesdames et messieurs !',
+       'Il a le feu aux crampons, c’est un incendie !'],
+  7: ['L’ARCHITECTE ! Le cerveau ! Le patron !',
+      'Il voit le football trois secondes avant tout le monde !',
+      'Un ordinateur dans la tête et de la soie dans les pieds !'],
   9: ['Quel sens du but !', 'Toujours dans les bons coups !'],
   2: ['Une défenseure impeccable.', 'Elle verrouille son couloir.'],
   3: ['Quelle vitesse sur le côté !', 'Impossible à déborder.'],
@@ -63,20 +72,62 @@ const OWN = {
 };
 
 const GOAL_GRAND = [
-  'BUUUT ! Évidemment, c’est lui !',
-  'Et voilà ! Encore un chef-d’œuvre !',
-  'Imparable ! Le gardien n’a rien pu faire.',
-  'Quelle frappe ! C’est somptueux !',
-  'Il ne rate jamais. Jamais !',
+  BUT + ' Évidemment, c’est lui, qui d’autre !',
+  BUT + ' Encore un chef-d’œuvre, rangez vos cahiers !',
+  BUT + ' Imparable ! Le gardien peut aller se rhabiller !',
+  BUT + ' Quelle frappe ! Le filet a failli céder !',
+  BUT + ' Il ne rate JAMAIS ! Ja-mais !',
+  BUT + ' Armor Park est debout, le stade tremble !',
 ];
 const GOAL_FAMILY = [
-  'BUUUT ! Quelle joie !',
-  'Et ça fait mouche !',
-  'Superbe réalisation !',
-  'Le stade explose !',
+  BUT + ' Quelle joie dans les tribunes !',
+  BUT + ' Et ça fait mouche, magnifique !',
+  BUT + ' Superbe réalisation, quelle finition !',
+  BUT + ' Le stade explose de joie !',
 ];
 
-const DUO_LINE = 'Les frères Acher, quelle famille !';
+const DUO_LINE = 'Les frères Acher, quelle famille ! Deux dans la même équipe, c’est illégal !';
+
+// Lines about the MATCH rather than a player, so the commentary has something
+// to say between selections. Keyed to things the sim actually emits or that we
+// can detect from state, never fired at random.
+const AMBIENT = {
+  turnover: [
+    'Oh là là, quelle perte de balle !',
+    'Manque de concentration total, c’est impardonnable à ce niveau !',
+    'Mais qu’est-ce qu’il fait ! C’est catastrophique !',
+    'Ballon rendu bêtement, le banc ne va pas apprécier !',
+    'Alors ça, c’est du grand n’importe quoi !',
+    'Cadeau ! Un cadeau à l’adversaire !',
+  ],
+  out: [
+    'Ça sort ! Un manque de précision flagrant.',
+    'En touche… c’était pourtant simple !',
+    'Le ballon file en dehors du terrain, quel gâchis.',
+  ],
+  save: [
+    'QUEL ARRÊT ! Le gardien sort le grand jeu !',
+    'Arrêt réflexe absolument monumental !',
+    'Il détourne ! Le stade retient son souffle !',
+  ],
+  crowd: [
+    'L’ambiance en Dracénie est tout simplement incroyable ce soir !',
+    'Écoutez ce public ! Armor Park est en fusion !',
+    'Quelle atmosphère ! On ne s’entend plus parler dans ce stade !',
+    'Les tribunes poussent, elles portent cette équipe !',
+    'Frissons dans tout le stade, mesdames et messieurs !',
+    'La Dracénie est debout, c’est magnifique à voir !',
+  ],
+  kickoff: [
+    'C’est parti ! Le coup d’envoi est donné à Armor Park !',
+    'Et c’est reparti pour un festival !',
+  ],
+  dominance: [
+    'C’est un récital ! Draguignan déroule complètement !',
+    'On assiste à une démonstration, une véritable démonstration !',
+    'Le score est déjà sévère, et ça continue !',
+  ],
+};
 
 export function createCommentary({ match, rng }) {
   const synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
@@ -212,6 +263,7 @@ export function createCommentary({ match, rng }) {
 
       if (synth.speaking || synth.pending) synth.cancel();
       synth.speak(u);
+      quietFor = 0;
     } catch (e) { state.lastError = String(e); }
   }
   const clampNum = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -246,11 +298,30 @@ export function createCommentary({ match, rng }) {
   // re-armed and only the first one ever spoke — which is exactly why the
   // family sounded broken.
   let announcedFor = null;
+  let lastPoss = null;
+  let quietFor = 0;
   let cooldown = 0;
   let pendingLine = null;
   let lastNumber = null;
 
+  // Ambient colour: fired off real match events, on its own slower budget so it
+  // never talks over a player announcement.
+  let ambientCd = 12;
+  function ambient(kind, minGap = 9) {
+    if (ambientCd > 0 || cooldown > 0 || pendingLine) return;
+    const pool = AMBIENT[kind];
+    if (!pool) return;
+    const line = pick(pool);
+    say(line, { rate: 1.06, pitch: 1.0 });
+    subtitle('ARMOR PARK', line, state.muted ? 'son coupé — touche M' : null);
+    ambientCd = minGap + rnd() * 7;
+    cooldown = Math.max(cooldown, 3.5);
+  }
+
   match.onEvent((type, data) => {
+    if (type === 'out') { ambient('out', 11); return; }
+    if (type === 'save') { ambient('save', 7); return; }
+    if (type === 'kickoff') { ambient('kickoff', 14); return; }
     if (type !== 'goal' || !data) return;
     const n = data.scorer ? data.scorer.number : data.number;
     const rec = data.team === 'home' ? byNumber.get(n) : null;
@@ -279,7 +350,24 @@ export function createCommentary({ match, rng }) {
     },
     update(dt) {
       if (cooldown > 0) cooldown -= dt;
+      if (ambientCd > 0) ambientCd -= dt;
       if (barT > 0) { barT -= dt; if (barT <= 0 && bar) bar.classList.remove('on'); }
+
+      // Turnovers are not an event the sim emits, so watch possession directly.
+      // Only Draguignan losing it is worth shouting about.
+      const poss = match.state && match.state.possession;
+      if (poss && poss !== lastPoss) {
+        if (lastPoss === 'home' && poss === 'away') ambient('turnover', 13);
+        lastPoss = poss;
+      }
+      // Idle colour: if nothing has been said for a while, sell the atmosphere.
+      quietFor += dt;
+      if (quietFor > 26) {
+        const sc = match.state && match.state.score;
+        const rout = sc && sc.home - sc.away >= 3;
+        ambient(rout && rnd() < 0.5 ? 'dominance' : 'crowd', 16);
+        quietFor = 0;
+      }
 
       const cur = match.controlledPlayer;
       const rec = cur ? byNumber.get(cur.number) : null;

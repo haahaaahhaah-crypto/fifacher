@@ -70,6 +70,14 @@ picked voices by regex over list order. Every utterance is now watched: if it
 has not started within 900 ms, that voice is blacklisted for the session and the
 line is retried with no explicit voice, falling back to the system default.
 
+It also comments on the **match**, not just on players: turnovers ("Cadeau ! Un
+cadeau à l'adversaire !"), balls out of play, saves, and the atmosphere in the
+Dracénie — fired off real match events and possession changes, on a slower
+budget so it never talks over a player line.
+
+"But" is spelled correctly rather than stretched: a synthesiser reads `BUUUT` as
+a nonsense word. The drama comes from repetition and prosody instead.
+
 A **subtitle** always appears, so the commentary is visible even on a muted
 device or one with no French voice installed. Press **M** to mute.
 
@@ -157,6 +165,21 @@ Override with `?quality=high` if you want to push it.
 Touch controls mount only when the **primary** pointer is coarse, so a
 touchscreen laptop keeps its keyboard controls and a clean screen.
 
+## Stadium atmosphere
+
+`audio.js` synthesises the sound live with Web Audio — **no audio files**, same
+rule as everything else. A pink-noise crowd bed whose level *and brightness*
+both track match excitement; a terrace chant (kick drum, massed claps, a sung
+two-note figure) scheduled on the audio clock rather than from
+requestAnimationFrame, because rAF jitter is audible as unsteady rhythm; a roar
+with whistles on every goal; and an **original** walk-out fanfare at kickoff.
+
+> **Why not a real anthem?** Chants like *Aux armes* and songs like *Jump* are
+> copyrighted recordings. Shipping them in a public repository would be
+> redistributing someone else's work, so this project synthesises its own
+> atmosphere instead. Wiring a local audio file is trivial if you want one for
+> private use — but it should not be committed or deployed.
+
 ## URL parameters
 
 | Param | Values | Meaning |
@@ -192,7 +215,8 @@ requestAnimationFrame rendering.
 | `postfx.js` | Bloom, grade, vignette, antialiasing |
 | `input.js` | Keyboard + gamepad, unified into game intents |
 | `touch.js` | Mobile thumbstick and action pad |
-| `commentary.js` | Spoken French commentary for the star players |
+| `commentary.js` | Spoken French commentary for players and match events |
+| `audio.js` | Synthesised stadium atmosphere (Web Audio, no files) |
 
 Stadium terraces and crowd seats are both derived from `STANDS`/`TIERS` and
 `forEachSeat()` in `util.js`, which is why spectators land exactly on the steps.

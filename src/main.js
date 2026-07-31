@@ -12,6 +12,7 @@ import { createCameraRig } from './cameraRig.js';
 import { createHud } from './hud.js';
 import { createPostFX } from './postfx.js';
 import { createCommentary } from './commentary.js';
+import { createAudio } from './audio.js';
 
 const params = new URLSearchParams(location.search);
 const SEED = parseInt(params.get('seed') || '7', 10);
@@ -63,10 +64,11 @@ const hud = createHud({ match });
 const postfx = createPostFX(ctx, { camera: rig.camera });
 const input = createInput();
 const commentary = createCommentary({ match, rng: makeRng(SEED ^ 0x9e37) });
+const audio = createAudio({ match, rng: makeRng(SEED ^ 0x51ab) });
 
 rig.setMode(CAM_MODE);
 
-window.__APP = { scene, renderer, ball, teams, match, rig, commentary, THREE };
+window.__APP = { scene, renderer, ball, teams, match, rig, commentary, audio, THREE };
 
 // --- Loop -------------------------------------------------------------------
 function simTick(dt) {
@@ -85,6 +87,7 @@ function frameUpdate(dt) {
   rig.update(dt);
   hud.update(dt);
   commentary.update(dt);
+  audio.update(dt, ex);
   if (postfx.update) postfx.update(dt);
 }
 
