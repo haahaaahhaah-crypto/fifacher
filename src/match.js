@@ -590,14 +590,21 @@ export function createMatch(ctx, { ball, teams, pitch }) {
 
   // Manual player switch (L / R on a pad, Q or Tab on the keyboard): cycle to
   // the next-best candidate by distance to the ball, skipping the current one.
+  // Switch to the outfielder NEAREST THE BALL, excluding whoever is already
+  // selected. Not a cycle through the whole squad: walking down a
+  // distance-sorted list sends you further from the action on every press,
+  // which is the opposite of what the button is for.
   function switchControlled() {
-    const cands = squads.home.out.slice().sort((a, b) => ballDist(a) - ballDist(b));
-    if (!cands.length) return;
     const cur = match.controlledPlayer;
-    const i = cands.indexOf(cur);
-    const next = cands[(i + 1) % cands.length];
-    match.controlledPlayer = next;
-    manualPick = next;
+    let best = null, bd = Infinity;
+    for (const p of squads.home.out) {
+      if (p === cur) continue;
+      const d = ballDist(p);
+      if (d < bd) { bd = d; best = p; }
+    }
+    if (!best) return;
+    match.controlledPlayer = best;
+    manualPick = best;
     manualT = 4;      // survives the carrier rule in pickControlled
     ctrlPickT = 0.6;
   }

@@ -140,10 +140,12 @@ doubles as an attract mode.
 | Shoot | `Space` | `A` (right face button) |
 | Switch player | `Q` / `Tab` | `L` or `R` |
 
-Switching holds your choice for four seconds even while your own team has the
-ball. Without that hold the selection snapped straight back to whoever was
-carrying it on the very next tick, and since Draguignan dominate possession the
-switch button looked completely dead.
+**Switch** picks the outfielder *nearest the ball*, excluding whoever is already
+selected — not a cycle through the squad, which would send you further from the
+action on every press. The choice then holds for four seconds even while your
+own team has the ball; without that hold the selection snapped straight back to
+the carrier on the very next tick, and since Draguignan dominate possession the
+button looked completely dead.
 
 Off the ball, pass/through presses **contain and tackle**, and shoot commits to a
 **slide tackle** — so the buttons are never dead.
