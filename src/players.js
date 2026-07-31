@@ -27,7 +27,7 @@
 // soles, noses, hair rims) shade correctly without analytic normals.
 // ---------------------------------------------------------------------------
 import * as THREE from 'three';
-import { TEAMS, STARS, starFor, makeCanvasTexture, clamp, lerp, damp, angleLerp } from './util.js';
+import { TEAMS, ACHERS, acherFor, makeCanvasTexture, clamp, lerp, damp, angleLerp } from './util.js';
 
 const TAU = Math.PI * 2;
 const smooth01 = (x) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
@@ -79,18 +79,20 @@ const HAIR_STYLES = [
 ];
 const EYE_COLORS = ['#3b2a1c', '#4a3220', '#2e2118', '#3d4a3a', '#3a4756'];
 
-// Sporting Club Draguignan — Provençal surnames. #10 is the star.
+// Sporting Club Draguignan — the Acher family XI. Ten Achers and a hired
+// goalkeeper, the only man in the side not related to the rest. Shirt names use
+// FIRST names, because "ACHER" on ten backs tells you nothing.
+// Roles drive the formation slot, so the two supers must be declared FW to sit
+// in the front three: a fourth declared forward gets pushed into central
+// midfield, 67 m from goal and below his own shooting range.
 const HOME_SQUAD = [
   { n: 1, name: 'FERRAUD', role: 'GK' },
-  { n: 2, name: 'BLANC', role: 'DF' }, { n: 4, name: 'MISTRAL', role: 'DF' },
-  { n: 5, name: 'ROUBAUD', role: 'DF' }, { n: 3, name: 'AUDIBERT', role: 'DF' },
-  { n: 6, name: 'GIRAUD', role: 'MF' }, { n: 8, name: 'PASCAL', role: 'MF' },
-  { n: 11, name: 'VIDAL', role: 'MF' },
-  // Both stars must sit in the front three. Roles drive the formation slot, and
-  // a fourth declared forward gets pushed back into central midfield — which is
-  // exactly where #10 ended up, 67 m from goal, never shooting.
+  { n: 2, name: 'ANAÉ', role: 'DF' }, { n: 4, name: 'ALAIN', role: 'DF' },
+  { n: 5, name: 'AUGUSTINE', role: 'DF' }, { n: 3, name: 'ROXANE', role: 'DF' },
+  { n: 6, name: 'ADRIEN', role: 'MF' }, { n: 8, name: 'ÉLISE', role: 'MF' },
+  { n: 11, name: 'CHLOÉ', role: 'MF' },
   { n: 10, name: 'G. ACHER', role: 'FW' },
-  { n: 7, name: 'M. ACHER', role: 'FW' }, { n: 9, name: 'MARTEL', role: 'FW' },
+  { n: 7, name: 'M. ACHER', role: 'FW' }, { n: 9, name: 'LÉA', role: 'FW' },
 ];
 // Stade Saint-Aubinais — Breton/Ille-et-Vilaine surnames.
 const AWAY_SQUAD = [
@@ -2406,14 +2408,14 @@ function castSpec(ctx, teamKey, sq, idx, xSign) {
   else if (role === 'MF') { height = 1.78 + (rng() - 0.5) * 0.06; maxSpeed = 8.2 + rng() * 0.3; }
   else if (role === 'FW') { height = 1.80 + (rng() - 0.5) * 0.09; maxSpeed = 8.4 + rng() * 0.3; }
   else { height = 1.78; maxSpeed = 7.2; }
-  // The cheat codes on the pitch. Every rng draw below happens unconditionally
-  // so that flagging a star never shifts any other player's appearance.
-  const starRec = isRef ? null : starFor(teamKey, sq.n);
-  const isStar = !!starRec;
-  if (isStar) maxSpeed *= starRec.speedMult;
+  // The Acher family. Every rng draw below happens unconditionally so that
+  // flagging one never shifts any other player's appearance.
+  const acher = isRef ? null : acherFor(teamKey, sq.n);
+  const isStar = !!(acher && acher.superStar);   // full cheat, match.js reads it
+  if (acher) maxSpeed *= acher.speedMult;
   const skin = SKIN_TONES[Math.floor(rng() * SKIN_TONES.length)];
   const rolledHair = HAIR_COLORS[Math.floor(rng() * HAIR_COLORS.length)];
-  const hair = starRec && starRec.hair ? starRec.hair : rolledHair;
+  const hair = acher && acher.hair ? acher.hair : rolledHair;
   // Baldness is CAST, not rolled: with a shared rng a lucky streak used to put
   // seven shaved heads on the pitch. Exactly two men are bald.
   const bald = !isRef && ((teamKey === 'home' && idx === 3) || (teamKey === 'away' && idx === 7));

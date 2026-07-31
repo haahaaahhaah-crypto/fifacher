@@ -107,29 +107,44 @@ export const VENUE = {
   matchday: 'Matchday 34',
 };
 
-// Deliberately overpowered players, because the boss asked for them. Both wear
-// Draguignan colours; players.js flags them and gives them signature hair,
-// match.js reads the flags, commentary.js announces them.
-export const STARS = [
-  {
-    team: 'home', number: 10, name: 'ACHER', shirtName: 'G. ACHER',
-    first: 'Gabriel', spoken: 'Gabriel Acher',
-    speedMult: 2.0,
-    hair: '#f2c14e',        // platinum-gold
-    hairTip: '#fff3c4',
-  },
-  {
-    team: 'home', number: 7, name: 'ACHER', shirtName: 'M. ACHER',
-    first: 'Mathieu', spoken: 'Mathieu Acher',
-    speedMult: 2.0,
-    hair: '#2f7de1',        // electric blue
-    hairTip: '#7fd4ff',
-  },
+// The Acher family XI. Draguignan are ten Achers plus a hired goalkeeper.
+//
+// `superStar: true` is the full cheat — double pace AND every shot is a goal
+// (match.js reads player.star for that). The rest of the family get signature
+// hair, a first-name shirt and a modest edge, but no goal guarantee: making all
+// ten unstoppable turns every match into a 30-0 formality with nothing to play.
+// To promote anyone, add `superStar: true` to their row — nothing else changes.
+export const ACHERS = [
+  // — the two supers —
+  { team: 'home', number: 10, shirtName: 'G. ACHER', first: 'Gabriel',
+    spoken: 'Gabriel Acher', speedMult: 2.0, superStar: true, hair: '#f2c14e' },
+  { team: 'home', number: 7, shirtName: 'M. ACHER', first: 'Mathieu',
+    spoken: 'Mathieu Acher', speedMult: 2.0, superStar: true, hair: '#2f7de1' },
+  // — the rest of the family —
+  { team: 'home', number: 9, shirtName: 'LÉA', first: 'Léa',
+    spoken: 'Léa Acher', speedMult: 1.16, hair: '#d94f9a' },
+  { team: 'home', number: 2, shirtName: 'ANAÉ', first: 'Anaé',
+    spoken: 'Anaé Acher', speedMult: 1.16, hair: '#43c6b8' },
+  { team: 'home', number: 3, shirtName: 'ROXANE', first: 'Roxane',
+    spoken: 'Roxane Acher', speedMult: 1.16, hair: '#8b5cf6' },
+  { team: 'home', number: 4, shirtName: 'ALAIN', first: 'Alain',
+    spoken: 'Alain Acher', speedMult: 1.14, hair: '#9aa4b2' },
+  { team: 'home', number: 5, shirtName: 'AUGUSTINE', first: 'Augustine',
+    spoken: 'Augustine Acher', speedMult: 1.14, hair: '#e2e8f0' },
+  { team: 'home', number: 6, shirtName: 'ADRIEN', first: 'Adrien',
+    spoken: 'Adrien Acher', speedMult: 1.16, hair: '#f97316' },
+  { team: 'home', number: 8, shirtName: 'ÉLISE', first: 'Élise',
+    spoken: 'Élise Acher', speedMult: 1.16, hair: '#22c55e' },
+  { team: 'home', number: 11, shirtName: 'CHLOÉ', first: 'Chloé',
+    spoken: 'Chloé Acher Gonort', speedMult: 1.16, hair: '#ef4444' },
 ];
 
-/** The star record for a given team/number, or null. */
-export function starFor(team, number) {
-  for (const s of STARS) if (s.team === team && s.number === number) return s;
+/** Everyone with the full cheat. */
+export const SUPER_STARS = ACHERS.filter((a) => a.superStar);
+
+/** The Acher record for a given team/number, or null. */
+export function acherFor(team, number) {
+  for (const a of ACHERS) if (a.team === team && a.number === number) return a;
   return null;
 }
 

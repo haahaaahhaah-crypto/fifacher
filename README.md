@@ -7,31 +7,48 @@ Park**: **Sporting Club Draguignan** (white/black) vs **Stade Saint-Aubinais**
 > Crests are **original designs** in each club's colours, generated in code. The
 > clubs' real badges are their own property and are not reproduced here.
 
-### The Acher brothers
+### The Acher family XI
 
-Draguignan field **two deliberate cheat codes** in the front three:
+Draguignan are **ten Achers and a hired goalkeeper** — Ferraud in goal is the
+only man in the side not related to the rest. Shirts carry FIRST names, because
+"ACHER" on ten backs tells you nothing. Every Acher has a signature hair colour.
 
-| | Player | Hair |
-| --- | --- | --- |
-| **#10** | **Gabriel Acher** — left wing | platinum gold |
-| **#7** | **Mathieu Acher** — striker | electric blue |
+| # | Player | Role | Hair | Top speed |
+| --- | --- | --- | --- | --- |
+| 1 | Ferraud *(not family)* | GK | — | 7.6 |
+| 2 | **Anaé** Acher | DF | teal | 9.5 |
+| 3 | **Roxane** Acher | DF | violet | 9.4 |
+| 4 | **Alain** Acher | DF | steel grey | 9.2 |
+| 5 | **Augustine** Acher | DF | white | 9.4 |
+| 6 | **Adrien** Acher | MF | orange | 9.6 |
+| 8 | **Élise** Acher | MF | green | 9.7 |
+| 11 | **Chloé** Acher Gonort | MF | red | 9.6 |
+| 9 | **Léa** Acher | FW | pink | 9.9 |
+| 7 | **Mathieu** Acher ★ | FW | electric blue | **17.3** |
+| 10 | **Gabriel** Acher ★ | FW | platinum gold | **17.0** |
 
-Both run at twice everyone else's top speed (~17 m/s against ~8.5), their
+★ = **super star**: double pace *and* every shot is a goal. The rest of the
+family get signature hair, a first-name shirt and a modest edge (~1.15×), but no
+goal guarantee — ten unstoppable players turns every match into a 30-0 formality
+with nothing left to play. **To promote anyone, add `superStar: true` to their
+row in `ACHERS` (`src/util.js`)** — nothing else needs to change.
+
+The two supers run at twice everyone else's top speed (~17 m/s against ~8.5), their
 team-mates look for them ahead of any other pass, they shoot from anywhere
 inside 60 m, and **every shot either of them takes is a goal** — the keeper is
 removed from the equation entirely for their attempts, including the
 point-blank stop where a keeper may normally pluck a fast ball out of the air.
 
-Measured over three full matches (seeds 7, 21, 99): Draguignan won 8–0, 9–1 and
-7–1, both brothers scored in every match, and **not one of their shots was ever
+Measured over three full matches (seeds 7, 21, 99): Draguignan won 9–0, 7–1 and
+11–0, both supers scored in every match, and **not one of their shots was ever
 saved**.
 
-Both must be declared `FW`: roles drive the formation slot, and a fourth
+Both supers must be declared `FW`: roles drive the formation slot, and a fourth
 declared forward gets pushed into central midfield — which is exactly where #10
 ended up in an earlier build, 67 m from goal, never shooting.
 
-When either is selected, a French commentator says his name over a rotating pool
-of increasingly unreasonable praise, using the browser's own speech synthesis
+When either super is selected, a French commentator says his name over a rotating
+pool of increasingly unreasonable praise, using the browser's own speech synthesis
 (no audio files). Each brother gets his own vocal pitch and his own flavour
 lines, plus a shared one for switching straight between them. Press **M** to
 mute. Browsers refuse speech until you have interacted with the page, so the
@@ -43,7 +60,7 @@ concrete and the night sky are all painted onto canvases at load time; the playe
 are procedurally-built skinned meshes animated by code rather than by animation
 clips.
 
-**Play it: <https://acherm.github.io/fifacher/>**
+**Play it: <http://blog.mathieuacher.com/fifacher/>**
 
 ## Run it locally
 
@@ -57,8 +74,8 @@ for the headless tooling in `tools/`. Requires a WebGL2 browser.
 
 ## Controls
 
-You control the Breizh FC (red) outfielder marked by the **ring at his feet and
-the chevron above his head**. Control passes automatically to whoever receives
+You control the Draguignan (white) outfielder marked by the **ring at his feet
+and the chevron above his head**. Control passes automatically to whoever receives
 the ball. Stop giving input for three seconds and the AI takes over, so the game
 doubles as an attract mode.
 
@@ -136,6 +153,9 @@ requestAnimationFrame rendering.
 | `cameraRig.js` | Five camera modes with damping |
 | `hud.js` | Broadcast graphics package (DOM) |
 | `postfx.js` | Bloom, grade, vignette, antialiasing |
+| `input.js` | Keyboard + gamepad, unified into game intents |
+| `touch.js` | Mobile thumbstick and action pad |
+| `commentary.js` | Spoken French commentary for the star players |
 
 Stadium terraces and crowd seats are both derived from `STANDS`/`TIERS` and
 `forEachSeat()` in `util.js`, which is why spectators land exactly on the steps.

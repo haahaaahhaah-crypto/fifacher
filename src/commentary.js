@@ -1,4 +1,4 @@
-import { STARS } from './util.js';
+import { SUPER_STARS } from './util.js';
 
 // Commentary for the star players, spoken by the browser's own speech
 // synthesiser — the only way to get a real voice without shipping an audio
@@ -116,9 +116,9 @@ export function createCommentary({ match, rng }) {
     }
   });
 
-  const byNumber = new Map(STARS.map((s) => [s.number, s]));
+  const byNumber = new Map(SUPER_STARS.map((s) => [s.number, s]));
   // Each star gets his own pitch so you can tell them apart with your eyes shut.
-  const voicePitch = new Map(STARS.map((s, i) => [s.number, 1.0 + i * 0.09]));
+  const voicePitch = new Map(SUPER_STARS.map((s, i) => [s.number, 1.0 + i * 0.09]));
 
   let announced = false;     // latched per selection, see header note
   let cooldown = 0;          // seconds; stops it chattering on rapid switches
@@ -136,7 +136,7 @@ export function createCommentary({ match, rng }) {
   });
 
   return {
-    debug: () => ({ ...state, capture, cooldown, announced, stars: STARS.length }),
+    debug: () => ({ ...state, capture, cooldown, announced, stars: SUPER_STARS.length }),
     get muted() { return state.muted; },
     toggleMute() { state.muted = !state.muted; if (state.muted) synth.cancel(); },
     update(dt) {
