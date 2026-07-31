@@ -102,12 +102,15 @@ export const TEAMS = {
 };
 
 export const VENUE = {
-  name: 'Armor Park',
+  name: 'Stade Raoul Brulat',
+  short: 'Raoul Brulat',
+  city: 'Draguignan',
   competition: 'Ligue Fable',
   matchday: 'Matchday 34',
 };
 
 // The Acher family XI — all eleven, goalkeeper included.
+// `shout` overrides the name the hype voice yells; defaults to `first`.
 //
 // `superStar: true` is the full cheat — double pace AND every shot is a goal
 // (match.js reads player.star for that). The rest of the family get signature
@@ -126,7 +129,7 @@ export const ACHERS = [
   { team: 'home', number: 9, shirtName: 'LÉA', first: 'Léa',
     spoken: 'Léa Acher', speedMult: 1.16, hair: '#d94f9a' },
   { team: 'home', number: 2, shirtName: 'ANAÉ', first: 'Anaé',
-    spoken: 'Anaé Acher', speedMult: 1.16, hair: '#43c6b8' },
+    spoken: 'Anaé Acher', shout: 'Anaé la Queen', speedMult: 1.16, hair: '#43c6b8' },
   { team: 'home', number: 3, shirtName: 'ROXANE', first: 'Roxane',
     spoken: 'Roxane Acher', speedMult: 1.16, hair: '#8b5cf6' },
   { team: 'home', number: 4, shirtName: 'ALAIN', first: 'Alain',
@@ -138,7 +141,7 @@ export const ACHERS = [
   { team: 'home', number: 8, shirtName: 'ÉLISE', first: 'Élise',
     spoken: 'Élise Acher', speedMult: 1.16, hair: '#22c55e' },
   { team: 'home', number: 11, shirtName: 'CHLOÉ', first: 'Chloé',
-    spoken: 'Chloé Acher Gonort', speedMult: 1.16, hair: '#ef4444' },
+    spoken: 'Chloé Acher Gonort', shout: 'Madame Chloé', speedMult: 1.16, hair: '#ef4444' },
 ];
 
 /** Everyone with the full cheat. */

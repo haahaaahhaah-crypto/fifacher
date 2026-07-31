@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { PITCH, GOAL, clamp, lerp, damp } from './util.js';
 
 // ---------------------------------------------------------------------------
-// cameraRig.js — broadcast camera package for Armor Park.
+// cameraRig.js — broadcast camera package for the Stade Raoul Brulat.
 //
 // Modes: broadcast (TV master, default) · closeup · goal · stadium · replay.
 //

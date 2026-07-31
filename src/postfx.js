@@ -9,7 +9,7 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { clamp } from './util.js';
 
 // ---------------------------------------------------------------------------
-// postfx.js — broadcast finishing chain for the night match at Armor Park.
+// postfx.js — broadcast finishing chain for the night match at the Stade Raoul Brulat.
 //
 // Chain (r166 order matters):
 //   SceneDepthPass        scene → private HDR+MSAA buffer WITH a depth texture,

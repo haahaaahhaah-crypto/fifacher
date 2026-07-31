@@ -77,7 +77,7 @@ const GOAL_GRAND = [
   BUT + ' Imparable ! Le gardien peut aller se rhabiller !',
   BUT + ' Quelle frappe ! Le filet a failli céder !',
   BUT + ' Il ne rate JAMAIS ! Ja-mais !',
-  BUT + ' Armor Park est debout, le stade tremble !',
+  BUT + ' Raoul Brulat est debout, tout Draguignan tremble !',
 ];
 const GOAL_FAMILY = [
   BUT + ' Quelle joie dans les tribunes !',
@@ -112,14 +112,15 @@ const AMBIENT = {
   ],
   crowd: [
     'L’ambiance en Dracénie est tout simplement incroyable ce soir !',
-    'Écoutez ce public ! Armor Park est en fusion !',
+    'Écoutez ce public ! Raoul Brulat est en fusion !',
     'Quelle atmosphère ! On ne s’entend plus parler dans ce stade !',
     'Les tribunes poussent, elles portent cette équipe !',
     'Frissons dans tout le stade, mesdames et messieurs !',
     'La Dracénie est debout, c’est magnifique à voir !',
+    'Quelle soirée à Draguignan ! Le Stade Raoul Brulat est plein à craquer !',
   ],
   kickoff: [
-    'C’est parti ! Le coup d’envoi est donné à Armor Park !',
+    'C’est parti ! Le coup d’envoi est donné au Stade Raoul Brulat !',
     'Et c’est reparti pour un festival !',
   ],
   dominance: [
@@ -323,7 +324,7 @@ export function createCommentary({ match, rng }) {
     if (!pool) return;
     const line = pick(pool);
     say(line, { rate: 1.06, pitch: 1.0 });
-    subtitle('ARMOR PARK', line, state.muted ? 'son coupé — touche M' : null);
+    subtitle('RAOUL BRULAT', line, state.muted ? 'son coupé — touche M' : null);
     ambientCd = minGap + rnd() * 7;
     cooldown = Math.max(cooldown, 3.5);
   }
@@ -342,8 +343,9 @@ export function createCommentary({ match, rng }) {
       subtitle(rec.spoken, line);
     } else {
       const line = pick(GOAL_FAMILY);
-      say(`${rec.first} ! ${line}`, { hype: true, rate: 1.3, pitch: 1.45 });
-      subtitle(rec.first, line);
+      const shout = rec.shout || rec.first;
+      say(`${shout} ! ${line}`, { hype: true, rate: 1.3, pitch: 1.45 });
+      subtitle(shout, line);
     }
     cooldown = 6;
     lastNumber = n;
@@ -387,8 +389,9 @@ export function createCommentary({ match, rng }) {
         }
         if (pickRec) {
           lastHeard.set(pickRec.number, now);
-          say(`${pickRec.first} !`, { hype: true, rate: 1.28, pitch: 1.44 });
-          subtitle(pickRec.first, '!', state.muted ? 'son coupé — touche M' : null);
+          const shout = pickRec.shout || pickRec.first;
+          say(`${shout} !`, { hype: true, rate: 1.28, pitch: 1.44 });
+          subtitle(shout, '!', state.muted ? 'son coupé — touche M' : null);
           cooldown = Math.max(cooldown, 4);
         }
         spotlightCd = 15 + rnd() * 9;
@@ -427,7 +430,7 @@ export function createCommentary({ match, rng }) {
         } else {
           // The rest of the family get their FIRST NAME only, shouted by a
           // different, more excitable voice.
-          pendingLine = { t: 0.1, who: rec.first, line: null, hype: true };
+          pendingLine = { t: 0.1, who: rec.shout || rec.first, line: null, hype: true };
           cooldown = 5 + rnd() * 3;
         }
         lastNumber = rec.number;

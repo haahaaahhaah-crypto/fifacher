@@ -336,7 +336,7 @@ export function createHud({ match } = {}) {
   possFillA.style.background = `linear-gradient(180deg, ${shade(A.secondary, 0.4)}, ${shade(A.secondary, 0.14)})`;
 
   const subEl = el('fh-bug-sub', bugWrap);
-  setText(subEl, `${VENUE.competition} · ${VENUE.name}`.toUpperCase());
+  setText(subEl, `${VENUE.competition} · ${VENUE.city}`.toUpperCase());
 
   setText(scoreHEl, '0');
   setText(scoreAEl, '0');
@@ -405,7 +405,7 @@ export function createHud({ match } = {}) {
 
   const venueRow = el('fh-card-venue', cardEl);
   el('', venueRow, 'i');
-  setText(el('', venueRow, 'span'), VENUE.name.toUpperCase());
+  setText(el('', venueRow, 'span'), `${VENUE.name} · ${VENUE.city}`.toUpperCase());
   el('', venueRow, 'i');
 
   // ---- controls hint ----

@@ -5,7 +5,9 @@
 //   brouhaha  four decorrelated noise bands with independent slow swells,
 //             plus sparse single voices (whistles, shouts) cutting through
 //   cicadas   Provence at night: narrow noise bands amplitude-modulated at
-//             40-70 Hz, thinning out as the crowd lifts
+//             40-70 Hz, thinning out as the crowd lifts. Every CHORUS_EVERY
+//             seconds (10 min default, ?cicada= to tune) a whole hillside of
+//             them goes up together and dies away.
 //   chant     rare terrace pattern, only once the crowd is genuinely up
 //   roar      swell on a goal
 //   anthem    a short ORIGINAL entrance fanfare at kickoff
@@ -29,14 +31,24 @@ export function createAudio({ match, rng }) {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return noop;
 
+  // Seconds between cicada choruses. Ten minutes by default; override with
+  // ?cicada=30 to hear one without waiting, or ?cicada=0 to switch them off.
+  let CHORUS_EVERY = 600;
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.has('cicada')) CHORUS_EVERY = Math.max(0, parseFloat(q.get('cicada')) || 0);
+  } catch (e) { /* ignore */ }
+
   const rnd = () => (rng ? rng() : Math.random());
 
   let ctx = null, master = null, crowdGain = null, crowdFilter = null;
   let noiseBuf = null;
   let started = false, muted = false;
   let cicadaBus = null, nextCicada = 0, nextShout = 0;
+  let nextChorus = 0, chorusUntil = 0;
   const crowdBands = [];
   let excite = 0.15, exciteTarget = 0.15;
+  let duck = 1;   // ambience ducking while the commentator speaks
   let nextChant = 0, chantOn = false;
 
   function makeNoise() {
@@ -114,6 +126,7 @@ export function createAudio({ match, rng }) {
     cicadaBus.gain.value = 0.0;
     cicadaBus.connect(master);
     nextCicada = ctx.currentTime + 1.5;
+    nextChorus = ctx.currentTime + CHORUS_EVERY;
 
     nextChant = ctx.currentTime + 6;
   }
@@ -193,22 +206,22 @@ export function createAudio({ match, rng }) {
 
   // One cicada: a narrow noise band whose amplitude is modulated at 40-70 Hz.
   // That modulation IS the rasp — filtered noise alone just sounds like wind.
-  function cicada(t) {
-    const dur = 3.5 + rnd() * 7;
+  function cicada(t, o = {}) {
+    const dur = o.dur !== undefined ? o.dur : 3.5 + rnd() * 7;
     const src = ctx.createBufferSource();
     src.buffer = noiseBuf; src.loop = true;
     src.playbackRate.value = 0.8 + rnd() * 0.5;
 
     const band = ctx.createBiquadFilter();
     band.type = 'bandpass';
-    band.frequency.value = 4200 + rnd() * 2200;
+    band.frequency.value = o.band !== undefined ? o.band : 4200 + rnd() * 2200;
     band.Q.value = 6 + rnd() * 6;
 
     const am = ctx.createGain();          // modulated by the buzz oscillator
     am.gain.value = 0.45;
     const buzz = ctx.createOscillator();
     buzz.type = 'sawtooth';
-    const rate = 42 + rnd() * 28;
+    const rate = o.rate !== undefined ? o.rate : 42 + rnd() * 28;
     buzz.frequency.setValueAtTime(rate * 0.85, t);
     buzz.frequency.linearRampToValueAtTime(rate, t + 1.2);   // winds up
     buzz.frequency.setValueAtTime(rate, t + dur - 1.0);
@@ -218,7 +231,7 @@ export function createAudio({ match, rng }) {
     buzz.connect(buzzAmt); buzzAmt.connect(am.gain);
 
     const env = ctx.createGain();
-    const peak = 0.05 + rnd() * 0.05;
+    const peak = o.peak !== undefined ? o.peak : 0.055 + rnd() * 0.05;
     env.gain.setValueAtTime(0, t);
     env.gain.linearRampToValueAtTime(peak, t + 0.9 + rnd());
     env.gain.setValueAtTime(peak, t + dur - 1.1);
@@ -227,6 +240,36 @@ export function createAudio({ match, rng }) {
     src.connect(band); band.connect(am); am.connect(env); env.connect(cicadaBus);
     buzz.start(t); buzz.stop(t + dur + 0.05);
     src.start(t, rnd() * 2); src.stop(t + dur + 0.05);
+  }
+
+  // The chorus: real cicadas do not sing evenly, they set each other off and a
+  // whole hillside goes up at once. Many overlapping singers, staggered so the
+  // wall builds rather than switching on, held, then dying away raggedly.
+  function cicadaChorus(t0) {
+    const n = 16 + Math.floor(rnd() * 10);
+    const build = 2.6;
+    for (let i = 0; i < n; i++) {
+      // Staggered entries, weighted early so it swells instead of fading in.
+      const start = t0 + Math.pow(rnd(), 1.7) * build;
+      cicada(start, {
+        dur: 7 + rnd() * 6,
+        peak: 0.10 + rnd() * 0.07,
+        band: 3900 + rnd() * 2600,
+        rate: 44 + rnd() * 26,
+      });
+    }
+    // Lift the whole cicada bus for the duration so the chorus reads over the
+    // crowd instead of being buried under it.
+    // Note the chorus writes the bus level directly, so update() stops driving
+    // it until chorusUntil — otherwise the two would fight each other. Ducking
+    // resumes with it.
+    const g = cicadaBus.gain;
+    g.cancelScheduledValues(t0);
+    g.setValueAtTime(g.value, t0);
+    g.linearRampToValueAtTime(4.2, t0 + build);
+    g.setValueAtTime(4.2, t0 + 9);
+    g.linearRampToValueAtTime(2.6, t0 + 15);
+    return t0 + 15;
   }
 
   // A single voice cutting out of the babble: whistle, shout or short laugh.
@@ -367,24 +410,43 @@ export function createAudio({ match, rng }) {
       if (master) master.gain.setTargetAtTime(muted ? 0 : MASTER, ctx.currentTime, 0.05);
     },
     anthem,
-    debug: () => ({ started, muted, state: ctx && ctx.state, excite: +excite.toFixed(2) }),
+    chorus: () => { if (started && !muted) chorusUntil = cicadaChorus(ctx.currentTime + 0.1); },
+    debug: () => ({ started, muted, state: ctx && ctx.state, excite: +excite.toFixed(2),
+      chorusEvery: CHORUS_EVERY,
+      nextChorusIn: started ? +(nextChorus - ctx.currentTime).toFixed(1) : null,
+      chorusActive: started ? ctx.currentTime < chorusUntil : false }),
     update(dt, excitement) {
       if (!started || !ctx) return;
       exciteTarget = Math.max(0, Math.min(1, excitement || 0));
       excite += (exciteTarget - excite) * Math.min(1, dt * 1.6);
       const t = ctx.currentTime;
+      // Speech synthesis plays outside this AudioContext, so nothing mixes it
+      // for us: if the bed is loud enough to be caricatural it will bury the
+      // commentary unless we duck it ourselves.
+      let speaking = false;
+      try { speaking = !!(window.speechSynthesis && window.speechSynthesis.speaking); } catch (e) { /* ignore */ }
+      duck += ((speaking ? 0.3 : 1) - duck) * Math.min(1, dt * (speaking ? 8 : 2.2));
       // Level and brightness both rise with the match: a lifted crowd is louder
       // AND higher-pitched, not just louder.
-      crowdGain.gain.setTargetAtTime(0.20 + excite * 0.55, t, 0.25);
+      crowdGain.gain.setTargetAtTime((0.05 + excite * 0.22) * duck, t, 0.25);
       if (crowdFilter) crowdFilter.frequency.setTargetAtTime(520 + excite * 700, t, 0.4);
 
-      // Cicadas belong to the quiet: they thin out as the stadium lifts, the
-      // way they actually go quiet when something loud happens nearby.
-      cicadaBus.gain.setTargetAtTime(0.85 - excite * 0.65, t, 1.2);
-      if (t > nextCicada) {
-        const n = 1 + Math.floor(rnd() * 2);
+      // CARICATURE MIX: this is Provence in August, so the cicadas ARE the
+      // soundtrack and the stadium is behind them. They still thin out a little
+      // when the crowd erupts, but they never get out of the way.
+      // Never stack a chorus on top of one still running: harmless at the
+      // 10-minute default, but a short ?cicada= interval would otherwise keep
+      // re-triggering and the hillside would never fall silent.
+      if (CHORUS_EVERY > 0 && t > nextChorus && t > chorusUntil) {
+        chorusUntil = cicadaChorus(t + 0.2);
+        nextChorus = t + CHORUS_EVERY;
+      }
+      // The chorus owns the bus while it runs; ambient level resumes after.
+      if (t > chorusUntil) cicadaBus.gain.setTargetAtTime((2.6 - excite * 0.7) * duck, t, 1.2);
+      if (t > nextCicada && t > chorusUntil) {
+        const n = 2 + Math.floor(rnd() * 3);
         for (let i = 0; i < n; i++) cicada(t + rnd() * 1.5);
-        nextCicada = t + 2.5 + rnd() * 5 + excite * 6;
+        nextCicada = t + 0.5 + rnd() * 1.4 + excite * 1.2;
       }
 
       // Individual voices out of the babble, more often when excited.

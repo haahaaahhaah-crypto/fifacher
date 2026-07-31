@@ -3,7 +3,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { makeCanvasTexture, clamp } from './util.js';
 
 // ---------------------------------------------------------------------------
-// lighting.js — night-match rig for Armor Park.
+// lighting.js — night-match rig for the Stade Raoul Brulat.
 //
 // Owns: sky dome (+stars), fog, hemisphere/ambient/turf-bounce fill, the four
 // corner floodlight SpotLights (3 shadow casters, all four gobo-shaped), the

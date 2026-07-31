@@ -923,7 +923,7 @@ export function createCrowd(ctx) {
   }
 
   // ---- upper-tier lettered mosaic -----------------------------------------
-  const MOSAIC_TEXT = { north: 'ARMOR PARK', south: 'BREIZH FC', west: 'ULTRAS', east: '' };
+  const MOSAIC_TEXT = { north: 'RAOUL BRULAT', south: 'DRAGUIGNAN', west: 'ULTRAS', east: '' };
   const mosaics = {};
   for (const s of STANDS) {
     const txt = MOSAIC_TEXT[s.id];

@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { STANDS, TIERS, TEAMS, VENUE, makeCanvasTexture } from './util.js';
 
 // ---------------------------------------------------------------------------
-// Armor Park — a tight English-style two-tier bowl.
+// Stade Raoul Brulat, Draguignan — a tight two-tier bowl.
 //
 // Every terrace step is derived from STANDS/TIERS so that the seats produced by
 // forEachSeat() land exactly on the treads. crowd.js anchors a fan's feet at
@@ -2002,7 +2002,7 @@ function makeRibbonTexture(W) {
     const blocks = [
       ['#d1112b', VENUE.competition.toUpperCase()],
       ['#12305f', 'ARMOR TELECOM'],
-      ['#0d5a3c', VENUE.name.toUpperCase()],
+      ['#0d5a3c', (VENUE.short || VENUE.name).toUpperCase()],
       ['#5a2a72', 'KROAZ AIR'],
     ];
     const bw = w / blocks.length;
@@ -2067,7 +2067,7 @@ function makeSignageTexture(W) {
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     try { c.letterSpacing = `${Math.round(h * 0.14)}px`; } catch (e) { /* older canvas */ }
-    c.fillText(`${VENUE.name.toUpperCase()}   ·   ${VENUE.competition.toUpperCase()}`, w / 2, h * 0.5);
+    c.fillText(`${(VENUE.short || VENUE.name).toUpperCase()}   ·   ${VENUE.city.toUpperCase()}`, w / 2, h * 0.5);
   });
 }
 

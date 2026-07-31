@@ -5,7 +5,7 @@ import { PITCH, GOAL, makeCanvasTexture, makeRng, lerp, clamp } from './util.js'
 // ---------------------------------------------------------------------------
 // createPitch(ctx) → { group, update(dt, matchState) }
 //
-// Broadcast-quality grass field for Armor Park.
+// Broadcast-quality grass field for the Stade Raoul Brulat.
 //
 // ONE ground surface. There is no second coplanar plane anywhere: the blade
 // detail, the mowing stripes and the wear are all folded into the grass

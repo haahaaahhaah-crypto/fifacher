@@ -1,8 +1,8 @@
 # FIFACHER
 
-A broadcast-presentation football game built in Three.js. Night match at **Armor
-Park**: **Sporting Club Draguignan** (white/black) vs **Stade Saint-Aubinais**
-(red/black).
+A broadcast-presentation football game built in Three.js. Night match at the
+**Stade Raoul Brulat, Draguignan**: **Sporting Club Draguignan** (white/black)
+vs **Stade Saint-Aubinais** (red/black).
 
 > Crests are **original designs** in each club's colours, generated in code. The
 > clubs' real badges are their own property and are not reproduced here.
@@ -140,6 +140,11 @@ doubles as an attract mode.
 | Shoot | `Space` | `A` (right face button) |
 | Switch player | `Q` / `Tab` | `L` or `R` |
 
+Switching holds your choice for four seconds even while your own team has the
+ball. Without that hold the selection snapped straight back to whoever was
+carrying it on the very next tick, and since Draguignan dominate possession the
+switch button looked completely dead.
+
 Off the ball, pass/through presses **contain and tackle**, and shoot commits to a
 **slide tackle** — so the buttons are never dead.
 
@@ -181,9 +186,14 @@ rule as everything else.
   One filtered noise source reads as radio static; independent drifting bands
   read as a crowd. Sparse single voices — whistles, shouts — cut through, because
   a steady bed with no transients still sounds synthetic.
-- **Cicadas** — Draguignan is in Provence. A cicada is a narrow noise band
-  amplitude-modulated at 40–70 Hz: the buzz *is* the modulation. They wind up,
-  hold, wind down, and thin out as the crowd lifts.
+- **Cicadas** — Draguignan is in Provence, and the mix is deliberately
+  caricatural: the cicadas ARE the soundtrack and the stadium sits behind them.
+  A cicada is a narrow noise band amplitude-modulated at 40–70 Hz — the buzz
+  *is* the modulation. They wind up, hold and wind down individually, and
+  **every 10 minutes a whole hillside goes up at once**: 16–26 overlapping
+  singers entering on a staggered ramp so the wall builds rather than switching
+  on, held, then dying away raggedly. Tune with `?cicada=25` to hear one without
+  waiting, or `?cicada=0` to switch choruses off.
 - **Chant** — kick, massed claps and a sung two-note figure, but only once the
   crowd is genuinely up. A drum loop over a quiet match is what made the first
   version sound like a toy.
@@ -192,6 +202,11 @@ rule as everything else.
 
 Patterns are scheduled on the AudioContext clock, never from
 requestAnimationFrame — rAF jitter is audible as unsteady rhythm.
+
+Speech synthesis plays *outside* this AudioContext, so nothing mixes the two for
+us: a bed loud enough to be caricatural would simply bury the commentary. The
+ambience therefore **ducks to 30% whenever the commentator is speaking**, fast
+on the way down and slow on the way back.
 
 > **Why not a real anthem?** Chants like *Aux armes* and songs like *Jump* are
 > copyrighted recordings. Shipping them in a public repository would be
@@ -208,6 +223,7 @@ requestAnimationFrame — rAF jitter is audible as unsteady rhythm.
 | `seed` | integer | RNG seed — same seed gives byte-identical results |
 | `quality` | `high` `low` | Crowd count and texture sizes |
 | `live` | `1` | Keep animating after a `t=` warm-up instead of freezing |
+| `cicada` | seconds | Gap between cicada choruses (default 600; `0` disables) |
 
 `?t=` is what makes the screenshot tooling reproducible: it steps the fixed 120 Hz
 simulation forward, settles the camera damping, renders once and sets

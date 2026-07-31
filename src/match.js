@@ -71,6 +71,7 @@ export function createMatch(ctx, { ball, teams, pitch }) {
   let sinceShot = 0;
   let pending = [];           // [{ t, fn }] delayed kicks / dives
   let userInput = null, userT = 0, ctrlPickT = 0;
+  let manualPick = null, manualT = 0;   // manual player switch hold
   let endWhistled = false;
 
   const other = (s) => (s === 'home' ? 'away' : 'home');
@@ -453,6 +454,16 @@ export function createMatch(ctx, { ball, teams, pitch }) {
 
   // ---- user control --------------------------------------------------------
   function pickControlled(dt) {
+    // A manual switch has to survive the carrier rule below. Without this the
+    // selection snapped straight back to whoever had the ball on the very next
+    // tick, and since Draguignan dominate possession the switch button looked
+    // completely dead. Holding the choice briefly lets you leave the carrier to
+    // the AI and go make a run.
+    manualT = Math.max(0, manualT - dt);
+    if (manualT > 0 && manualPick) {
+      match.controlledPlayer = manualPick;
+      return;
+    }
     if (controller && controller.team === 'home' && controller.role !== 'GK') {
       match.controlledPlayer = controller;
       return;
@@ -580,13 +591,15 @@ export function createMatch(ctx, { ball, teams, pitch }) {
   // Manual player switch (L / R on a pad, Q or Tab on the keyboard): cycle to
   // the next-best candidate by distance to the ball, skipping the current one.
   function switchControlled() {
-    const cands = squads.home.out.filter((p) => p !== controller);
+    const cands = squads.home.out.slice().sort((a, b) => ballDist(a) - ballDist(b));
     if (!cands.length) return;
-    cands.sort((a, b) => ballDist(a) - ballDist(b));
     const cur = match.controlledPlayer;
     const i = cands.indexOf(cur);
-    match.controlledPlayer = cands[(i + 1) % cands.length];
-    ctrlPickT = 0.6; // let the choice stick briefly
+    const next = cands[(i + 1) % cands.length];
+    match.controlledPlayer = next;
+    manualPick = next;
+    manualT = 4;      // survives the carrier rule in pickControlled
+    ctrlPickT = 0.6;
   }
 
   // ---- off-ball movement ---------------------------------------------------
