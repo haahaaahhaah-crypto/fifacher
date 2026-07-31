@@ -1,14 +1,17 @@
-import { STAR } from './util.js';
+import { STARS } from './util.js';
 
-// Commentary for the star, spoken by the browser's own speech synthesiser —
-// the one way to get a real voice without shipping an audio file. French
-// voice, French lines.
+// Commentary for the star players, spoken by the browser's own speech
+// synthesiser — the only way to get a real voice without shipping an audio
+// file. French voice, French lines.
 //
 // Two browser realities shape this module:
 //  1. Autoplay policy: speech is refused until the user has interacted with the
-//     page at least once, so nothing is queued before the first gesture.
+//     page at least once, so the announcement LATCHES rather than edge-triggers
+//     (see `announced`) — otherwise a line queued while speech is still locked
+//     is burned on a no-op and then sits in cooldown.
 //  2. Voice lists load asynchronously (and are empty on the first call in
-//     Chrome), so the French voice is resolved lazily on every utterance.
+//     Chrome), so the French voice is resolved lazily, and assigning a bad one
+//     must never take the line down with it.
 
 const LINES = [
   'Quel joueur incroyable !',
@@ -23,10 +26,24 @@ const LINES = [
   'Le stade entier se lève pour lui.',
   'Extraordinaire ! Tout simplement extraordinaire.',
   'Une vitesse hallucinante !',
-  'Le magicien de Draguignan.',
   'Il est dans un autre monde.',
   'Quel monstre sacré !',
 ];
+
+// Per-player flavour, so the two brothers never sound interchangeable.
+const OWN_LINES = {
+  10: [
+    'Le magicien de Draguignan !',
+    'La foudre en personne !',
+    'Il a le feu aux crampons !',
+  ],
+  7: [
+    'L’architecte du jeu !',
+    'Une intelligence de jeu phénoménale.',
+    'Il voit le football avant tout le monde.',
+    'Le cerveau de cette équipe !',
+  ],
+};
 
 const GOAL_LINES = [
   'BUUUT ! Évidemment, c’est lui !',
@@ -36,10 +53,12 @@ const GOAL_LINES = [
   'Il ne rate jamais. Jamais !',
 ];
 
+const DUO_LINE = 'Les frères Acher, quelle famille !';
+
 export function createCommentary({ match, rng }) {
   const synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
   const state = { enabled: !!synth, muted: false, unlocked: false };
-  if (!synth) return { update() {}, toggleMute() {}, get muted() { return true; } };
+  if (!synth) return { update() {}, toggleMute() {}, debug: () => ({}), get muted() { return true; } };
 
   // Never talk over a headless capture.
   let capture = false;
@@ -48,7 +67,8 @@ export function createCommentary({ match, rng }) {
     capture = q.has('t') && q.get('live') !== '1';
   } catch (e) { /* ignore */ }
 
-  const pick = (arr) => arr[Math.floor((rng ? rng() : Math.random()) * arr.length) % arr.length];
+  const rnd = () => (rng ? rng() : Math.random());
+  const pick = (arr) => arr[Math.floor(rnd() * arr.length) % arr.length];
 
   let voice = null;
   function frenchVoice() {
@@ -63,8 +83,10 @@ export function createCommentary({ match, rng }) {
     synth.addEventListener('voiceschanged', () => { voice = null; frenchVoice(); });
   }
 
+  const canSpeak = () => state.enabled && !state.muted && !capture && state.unlocked;
+
   function say(text, { rate = 1.03, pitch = 1.0, volume = 1 } = {}) {
-    if (!state.enabled || state.muted || capture || !state.unlocked) return;
+    if (!canSpeak()) return;
     try {
       const u = new SpeechSynthesisUtterance(text);
       // Assigning a non-SpeechSynthesisVoice throws; the lang hint alone is
@@ -85,7 +107,7 @@ export function createCommentary({ match, rng }) {
     try { synth.resume(); } catch (e) { /* ignore */ }
   };
   for (const ev of ['pointerdown', 'keydown', 'touchstart']) {
-    window.addEventListener(ev, unlock, { once: false, passive: true });
+    window.addEventListener(ev, unlock, { passive: true });
   }
   window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyM') {
@@ -94,43 +116,52 @@ export function createCommentary({ match, rng }) {
     }
   });
 
-  const NAME = `${STAR.first} ${STAR.name.charAt(0)}${STAR.name.slice(1).toLowerCase()}`;
+  const byNumber = new Map(STARS.map((s) => [s.number, s]));
+  // Each star gets his own pitch so you can tell them apart with your eyes shut.
+  const voicePitch = new Map(STARS.map((s, i) => [s.number, 1.0 + i * 0.09]));
 
-  const canSpeak = () => state.enabled && !state.muted && !capture && state.unlocked;
-
-  // announced, not "was selected": if he is already the selected player while
-  // speech is still locked (before the first gesture, or during a ?t= warm-up),
-  // a plain rising-edge test would burn the line on a no-op and then sit in
-  // cooldown. This latches instead, so the line fires the moment speech opens.
-  let announced = false;
+  let announced = false;     // latched per selection, see header note
   let cooldown = 0;          // seconds; stops it chattering on rapid switches
-  let pendingSelect = 0;     // small delay so the line lands after the switch
+  let pending = null;        // { t, text, opts }
+  let lastSpokenNumber = null;
 
   match.onEvent((type, data) => {
     if (type !== 'goal' || !data) return;
-    const scorer = data.number != null ? data.number : (data.scorer && data.scorer.number);
-    if (data.team === STAR.team || scorer === STAR.number) {
-      if (scorer === STAR.number) { say(`${NAME} ! ${pick(GOAL_LINES)}`, { rate: 1.12, pitch: 1.06 }); cooldown = 6; }
-    }
+    const n = data.scorer ? data.scorer.number : data.number;
+    const rec = byNumber.get(n);
+    if (!rec) return;
+    say(`${rec.spoken} ! ${pick(GOAL_LINES)}`, { rate: 1.12, pitch: (voicePitch.get(n) || 1) + 0.06 });
+    cooldown = 6;
+    lastSpokenNumber = n;
   });
 
   return {
-    debug: () => ({ ...state, capture, cooldown, announced, pending: pendingSelect }),
+    debug: () => ({ ...state, capture, cooldown, announced, stars: STARS.length }),
     get muted() { return state.muted; },
     toggleMute() { state.muted = !state.muted; if (state.muted) synth.cancel(); },
     update(dt) {
       if (cooldown > 0) cooldown -= dt;
       const cur = match.controlledPlayer;
-      const isStar = !!(cur && cur.star);
-      if (!isStar) announced = false;           // re-arm when he is deselected
+      const rec = cur && cur.star ? byNumber.get(cur.number) : null;
+      if (!rec) { announced = false; }
       else if (!announced && cooldown <= 0 && canSpeak()) {
         announced = true;
-        pendingSelect = 0.12;
-        cooldown = 7 + (rng ? rng() : Math.random()) * 4;
+        // Switching straight from one brother to the other earns a nod to it.
+        const swapped = lastSpokenNumber !== null && lastSpokenNumber !== rec.number;
+        const own = OWN_LINES[rec.number];
+        const line = swapped && rnd() < 0.35 ? DUO_LINE
+          : (own && rnd() < 0.45 ? pick(own) : pick(LINES));
+        pending = {
+          t: 0.12,
+          text: `${rec.spoken} ! ${line}`,
+          opts: { pitch: voicePitch.get(rec.number) || 1 },
+        };
+        cooldown = 7 + rnd() * 4;
+        lastSpokenNumber = rec.number;
       }
-      if (pendingSelect > 0) {
-        pendingSelect -= dt;
-        if (pendingSelect <= 0) say(`${NAME} ! ${pick(LINES)}`);
+      if (pending) {
+        pending.t -= dt;
+        if (pending.t <= 0) { say(pending.text, pending.opts); pending = null; }
       }
     },
   };

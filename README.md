@@ -7,18 +7,35 @@ Park**: **Sporting Club Draguignan** (white/black) vs **Stade Saint-Aubinais**
 > Crests are **original designs** in each club's colours, generated in code. The
 > clubs' real badges are their own property and are not reproduced here.
 
-### Gabriel Acher
+### The Acher brothers
 
-Draguignan's **#10 is a deliberate cheat code**. He runs at twice everyone
-else's top speed (16.9 m/s against ~8.5), his team-mates look for him ahead of
-any other pass, he will shoot from anywhere inside 60 m, and **every shot he
-takes is a goal** — the keeper is removed from the equation entirely for his
-attempts. Verified scoring from 6, 10, 16, 22, 28, 35, 45 and 55 m.
+Draguignan field **two deliberate cheat codes** in the front three:
 
-When he is selected, a French commentator says his name over a rotating pool of
-increasingly unreasonable praise, using the browser's own speech synthesis (no
-audio files). Press **M** to mute. Browsers refuse speech until you have
-interacted with the page, so the first line arrives after your first input.
+| | Player | Hair |
+| --- | --- | --- |
+| **#10** | **Gabriel Acher** — left wing | platinum gold |
+| **#7** | **Mathieu Acher** — striker | electric blue |
+
+Both run at twice everyone else's top speed (~17 m/s against ~8.5), their
+team-mates look for them ahead of any other pass, they shoot from anywhere
+inside 60 m, and **every shot either of them takes is a goal** — the keeper is
+removed from the equation entirely for their attempts, including the
+point-blank stop where a keeper may normally pluck a fast ball out of the air.
+
+Measured over three full matches (seeds 7, 21, 99): Draguignan won 8–0, 9–1 and
+7–1, both brothers scored in every match, and **not one of their shots was ever
+saved**.
+
+Both must be declared `FW`: roles drive the formation slot, and a fourth
+declared forward gets pushed into central midfield — which is exactly where #10
+ended up in an earlier build, 67 m from goal, never shooting.
+
+When either is selected, a French commentator says his name over a rotating pool
+of increasingly unreasonable praise, using the browser's own speech synthesis
+(no audio files). Each brother gets his own vocal pitch and his own flavour
+lines, plus a shared one for switching straight between them. Press **M** to
+mute. Browsers refuse speech until you have interacted with the page, so the
+first line arrives after your first input.
 
 Everything in the scene is generated in code — there is not a single image, model,
 font or audio file in the project. Grass, kits, crowd sprites, advertising boards,

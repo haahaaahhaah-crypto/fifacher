@@ -315,7 +315,7 @@ export function createMatch(ctx, { ball, teams, pitch }) {
       gainControl(gk);
       settleT = 1.1;
       state.excitement = Math.max(state.excitement, 0.6);
-      emit('save', { gk: { number: gk.number, name: gk.name }, shooter: s.shooter && s.shooter.number, catch: true });
+      emit('save', { gk: { number: gk.number, name: gk.name }, shooter: s.shooter && s.shooter.number, side: s.side, catch: true });
       return;
     }
     if (!shot.willSave) return;
@@ -331,7 +331,7 @@ export function createMatch(ctx, { ball, teams, pitch }) {
       lastKicker = gk;
       lockPlayer = gk; kickLock = 0.5;
       state.excitement = Math.max(state.excitement, 0.75);
-      emit('save', { gk: { number: gk.number, name: gk.name }, shooter: s.shooter && s.shooter.number, catch: false });
+      emit('save', { gk: { number: gk.number, name: gk.name }, shooter: s.shooter && s.shooter.number, side: s.side, catch: false });
     }
   }
 

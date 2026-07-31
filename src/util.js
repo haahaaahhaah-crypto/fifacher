@@ -107,16 +107,31 @@ export const VENUE = {
   matchday: 'Matchday 34',
 };
 
-// One deliberately overpowered player, because the boss asked for him.
-// players.js flags him; match.js reads the flags.
-export const STAR = {
-  team: 'home',
-  number: 10,
-  name: 'ACHER',
-  first: 'Gabriel',
-  speedMult: 2.0,   // twice everyone else
-  alwaysScores: true,
-};
+// Deliberately overpowered players, because the boss asked for them. Both wear
+// Draguignan colours; players.js flags them and gives them signature hair,
+// match.js reads the flags, commentary.js announces them.
+export const STARS = [
+  {
+    team: 'home', number: 10, name: 'ACHER', shirtName: 'G. ACHER',
+    first: 'Gabriel', spoken: 'Gabriel Acher',
+    speedMult: 2.0,
+    hair: '#f2c14e',        // platinum-gold
+    hairTip: '#fff3c4',
+  },
+  {
+    team: 'home', number: 7, name: 'ACHER', shirtName: 'M. ACHER',
+    first: 'Mathieu', spoken: 'Mathieu Acher',
+    speedMult: 2.0,
+    hair: '#2f7de1',        // electric blue
+    hairTip: '#7fd4ff',
+  },
+];
+
+/** The star record for a given team/number, or null. */
+export function starFor(team, number) {
+  for (const s of STARS) if (s.team === team && s.number === number) return s;
+  return null;
+}
 
 // ---------------------------------------------------------------------------
 // Helpers
