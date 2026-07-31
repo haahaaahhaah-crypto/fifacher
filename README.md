@@ -1,0 +1,123 @@
+# FIFACHER
+
+A broadcast-presentation football game built in Three.js. Night match at **Armor
+Park**: **Breizh FC** vs **Gallia United**.
+
+Everything in the scene is generated in code — there is not a single image, model,
+font or audio file in the project. Grass, kits, crowd sprites, advertising boards,
+concrete and the night sky are all painted onto canvases at load time; the players
+are procedurally-built skinned meshes animated by code rather than by animation
+clips.
+
+## Run it
+
+```bash
+npm install
+npm run serve          # http://localhost:8017
+```
+
+Open <http://localhost:8017>. Requires a WebGL2 browser.
+
+## Controls
+
+You control the Breizh FC (red) outfielder marked by the **ring at his feet and
+the chevron above his head**. Control passes automatically to whoever receives
+the ball. Stop giving input for three seconds and the AI takes over, so the game
+doubles as an attract mode.
+
+| Action | Keyboard | Gamepad (Switch labels) |
+| --- | --- | --- |
+| Move | `WASD` / arrows | Left stick (analog: half-tilt jogs, full sprints) |
+| Sprint | `Shift` | `ZR` |
+| Short pass | `X` | `B` (bottom face button) |
+| Through ball | `C` | `Y` (left face button) |
+| Lofted through ball | `V` | `X` (top face button) |
+| Shoot | `Space` | `A` (right face button) |
+| Switch player | `Q` / `Tab` | `L` or `R` |
+
+Off the ball, pass/through presses **contain and tackle**, and shoot commits to a
+**slide tackle** — so the buttons are never dead.
+
+Gamepad buttons are bound by **physical position**, not by printed letter, using
+the Gamepad API's standard mapping (`buttons[0]` = bottom, `[1]` = right,
+`[2]` = left, `[3]` = top). The table shows Nintendo's labels; an Xbox or
+PlayStation pad works identically with its own letters in those positions. The
+on-screen hint switches to pad labels as soon as a controller is detected.
+
+**Through ball vs. short pass:** a short pass finds a teammate's feet. A through
+ball ignores feet and plays into the *space* ahead of a runner, weighted toward
+whichever direction you're holding the stick — hold toward the player you want
+and it will pick him. The lofted version chips the same ball over the last
+defensive line.
+
+## URL parameters
+
+| Param | Values | Meaning |
+| --- | --- | --- |
+| `cam` | `broadcast` `closeup` `goal` `stadium` `replay` | Camera mode |
+| `t` | seconds | Fast-forward the sim deterministically, then render one frame |
+| `seed` | integer | RNG seed — same seed gives byte-identical results |
+| `quality` | `high` `low` | Crowd count and texture sizes |
+| `live` | `1` | Keep animating after a `t=` warm-up instead of freezing |
+
+`?t=` is what makes the screenshot tooling reproducible: it steps the fixed 120 Hz
+simulation forward, settles the camera damping, renders once and sets
+`window.__SHOT_READY`.
+
+## Architecture
+
+`src/main.js` builds a shared `ctx = { scene, renderer, rng, quality }`, calls each
+factory in order, then runs a fixed 120 Hz simulation step decoupled from
+requestAnimationFrame rendering.
+
+| Module | Owns |
+| --- | --- |
+| `util.js` | World constants, seat iteration, seeded RNG, canvas-texture helper |
+| `lighting.js` | Night sky, fog, four floodlights, shadows, exposure |
+| `pitch.js` | Grass, markings, goals, nets, corner flags |
+| `stadium.js` | Terraces, roofs, ad boards, pylons, dugouts, tunnel |
+| `crowd.js` | ~27k instanced spectators in a single draw call |
+| `ball.js` | Ball physics — drag, Magnus, bounce, roll |
+| `players.js` | 22 players + referee: skeletons, kits, procedural animation |
+| `match.js` | Formations, AI decisions, rules, scoring, user input |
+| `cameraRig.js` | Five camera modes with damping |
+| `hud.js` | Broadcast graphics package (DOM) |
+| `postfx.js` | Bloom, grade, vignette, antialiasing |
+
+Stadium terraces and crowd seats are both derived from `STANDS`/`TIERS` and
+`forEachSeat()` in `util.js`, which is why spectators land exactly on the steps.
+
+### Conventions
+
+- Pitch is 105 × 68 m, centered on the origin. Length along **X** (goals at
+  x = ±52.5), width along **Z**. The TV stand and broadcast camera are on **−Z**.
+- Simulation never calls `Math.random()` or `Date.now()` — only `ctx.rng` and
+  accumulated `dt`. This is what keeps `?seed=` reproducible.
+- At most three shadow-casting lights, all owned by `lighting.js`.
+
+## Tooling
+
+```bash
+node tools/shot.js "<url>" out.png     # headless 1080p screenshot, reports JS errors
+tools/shots.sh shots/rN [seed]         # the ten-angle review set
+node tools/simcheck.js [secs] [seed]   # headless gameplay stats: goals, shape, touches
+node tools/perf.js [cam] [secs] --gpu  # frame timings + real WebGL renderer string
+node tools/rendercost.mjs              # true render cost (gl.finish, ignores vsync)
+node tools/inputcheck.js               # asserts the keyboard drives the controlled player
+node tools/fakepad.mjs                 # injects a synthetic pad to verify button/stick mapping
+```
+
+`perf.js` reports wall-clock frame time, so a backgrounded window shows a
+vsync-locked 30 or 60 fps regardless of load — tell them apart by the spread:
+a GPU-bound scene has p95 well above p50, a throttled one has p95 ≈ p50. Use
+`rendercost.mjs` when you need the real number.
+
+`tools/critic-brief.md` is the review rubric used to score renders against
+commercial football games.
+
+## Measured
+
+- **62.9 fps** mean at 1920×1080 on an Apple M4 Max (9.5 ms median frame).
+- A 300-second headless match produced a goal, four saves, 16 distinct players
+  touching the ball, a 29.9 m/s peak shot, and outfield shape holding a 15–22 m
+  spread — formation discipline rather than ball-chasing.
