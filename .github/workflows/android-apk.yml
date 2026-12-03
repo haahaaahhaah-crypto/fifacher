@@ -99,7 +99,15 @@ jobs:
               echo "::error::missing from APK: $f"; exit 1
             fi
           done
-          SIG=$(unzip -l "$APK" | grep -cE 'META-INF/.*\.(RSA|DSA|EC)' || true)
+          # minSdk 24 means AGP signs with the v2/v3 APK Signing Block, not the
+          # legacy META-INF JAR signature — so ask apksigner, not unzip.
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          if ! "$BT/apksigner" verify --verbose --print-certs "$APK" > sig.txt 2>&1; then
+            echo "::error::APK signature failed to verify"; cat sig.txt; exit 1
+          fi
+          "$BT/zipalign" -c 4 "$APK" && ALIGN="alinhado (4 bytes)" || ALIGN="NAO alinhado"
+          SIG=$(grep -E 'Verified using v[0-9]' sig.txt | tr '\n' ' ' | sed 's/  */ /g')
+          CERT=$(grep -m1 'Signer #1 certificate DN' sig.txt | cut -d: -f2- | sed 's/^ *//')
           ENTRIES=$(unzip -l "$APK" | tail -1)
           WEB=$(unzip -l "$APK" | grep -c 'assets/www/' || true)
           SIZE=$(du -h "$APK" | cut -f1)
@@ -121,7 +129,9 @@ jobs:
           INTRO
             echo "**Verificado neste build**"
             echo ""
-            echo "- Tamanho: \`$SIZE\`, assinaturas v1: \`$SIG\`"
+            echo "- Tamanho: \`$SIZE\`, \`$ALIGN\`"
+            echo "- Assinatura: \`$SIG\`"
+            echo "- Certificado: \`$CERT\`"
             echo "- Arquivos do jogo dentro do APK: \`$WEB\`"
             echo "- \`AndroidManifest.xml\`, \`classes.dex\`, \`resources.arsc\`, \`index.html\`, \`src/\`, \`vendor/three\` e ícones: presentes"
             echo "- \`$ENTRIES\`"
