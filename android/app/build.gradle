@@ -12,8 +12,8 @@ android {
         // has ever had updated through the Play Store.
         minSdk 24
         targetSdk 34
-        versionCode 4
-        versionName "1.2.0"
+        versionCode 5
+        versionName "1.3.0"
     }
 
     // AGP 8 turns BuildConfig generation OFF by default; MainActivity reads

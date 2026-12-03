@@ -1,14 +1,14 @@
 {
-  "name": "FIFAcher",
-  "short_name": "FIFAcher",
+  "name": "XFC",
+  "short_name": "XFC",
   "description": "Futebol com apresentação de TV em Three.js — 300 clubes do XFC 27, tudo procedural e offline.",
   "id": "fifacher",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "landscape",
-  "background_color": "#04060c",
-  "theme_color": "#04060c",
+  "background_color": "#050b14",
+  "theme_color": "#050b14",
   "categories": [
     "games",
     "sports"

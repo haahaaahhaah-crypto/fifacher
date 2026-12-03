@@ -15,21 +15,22 @@ import {
   allLeagues, allClubs, clubById, clubsInLeague, squadRating, squadFromClub,
   teamFromClub, abbrFor, ACHER_ID, SOURCE, DEFAULT_HOME, DEFAULT_AWAY,
 } from './club.js';
+import { crestSVG as xfcCrest, brandSVG } from './crest.js';
 
 const CSS = `
 .tp-wrap{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;
-  padding:20px;background:radial-gradient(120% 120% at 50% 0%,rgba(6,9,15,.82),rgba(3,5,9,.95));
+  padding:20px;background:radial-gradient(120% 120% at 50% 0%,rgba(8,20,34,.86),rgba(4,8,15,.96));
   backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);color:#e9eef7;
-  font:400 14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,system-ui,sans-serif;
+  font:400 14px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
   pointer-events:auto;overscroll-behavior:contain}
 .tp-wrap.on{display:flex}
 .tp-panel{width:min(1080px,96vw);max-height:94vh;display:flex;flex-direction:column;
-  background:linear-gradient(180deg,rgba(17,21,30,.97),rgba(11,14,21,.98));
-  border:1px solid rgba(255,255,255,.13);border-radius:14px;overflow:hidden;
+  background:linear-gradient(160deg,#111e2a,#080f18);
+  border:1px solid #284252;border-radius:16px;overflow:hidden;
   box-shadow:0 24px 80px rgba(0,0,0,.6)}
 .tp-head{display:flex;align-items:center;gap:14px;padding:16px 20px;
-  border-bottom:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.03)}
-.tp-title{font-weight:800;font-size:17px;letter-spacing:.02em}
+  border-bottom:1px solid #1b3042;background:rgba(255,255,255,.03)}
+.tp-title{font-weight:900;font-size:15px;letter-spacing:.16em;text-transform:uppercase}
 .tp-sub{font-size:11.5px;opacity:.55;letter-spacing:.04em;text-transform:uppercase}
 .tp-x{margin-left:auto;background:none;border:1px solid rgba(255,255,255,.16);color:#e9eef7;
   border-radius:8px;width:32px;height:32px;font-size:16px;cursor:pointer;line-height:1}
@@ -37,7 +38,7 @@ const CSS = `
 .tp-slots{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;padding:16px 20px}
 .tp-slot{display:flex;gap:12px;align-items:center;padding:12px;border-radius:11px;cursor:pointer;
   border:1px solid rgba(255,255,255,.11);background:rgba(255,255,255,.035);transition:border-color .15s,background .15s}
-.tp-slot.active{border-color:#ffd76a;background:rgba(255,215,106,.09)}
+.tp-slot.active{border-color:#10c8e5;background:rgba(16,200,229,.10);box-shadow:0 0 16px #10c8e533}
 .tp-slot .nm{font-weight:700;font-size:15px;line-height:1.2}
 .tp-slot .mt{font-size:11.5px;opacity:.6;margin-top:3px}
 .tp-slot .tag{font-size:10px;letter-spacing:.12em;text-transform:uppercase;opacity:.5;margin-bottom:4px}
@@ -50,14 +51,14 @@ const CSS = `
   border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:8px 10px;font-size:13px;outline:none}
 .tp-tools input{flex:1;min-width:160px}
 .tp-tools select{max-width:290px}
-.tp-tools input:focus,.tp-tools select:focus{border-color:#ffd76a}
+.tp-tools input:focus,.tp-tools select:focus{border-color:#10c8e5}
 .tp-list{flex:1 1 auto;overflow-y:auto;padding:4px 20px 14px;display:grid;gap:8px;
   grid-template-columns:repeat(auto-fill,minmax(210px,1fr));min-height:120px}
 .tp-club{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:9px;cursor:pointer;
   border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.025);text-align:left;color:inherit;
   font:inherit;transition:background .12s,border-color .12s}
-.tp-club:hover{background:rgba(255,255,255,.08)}
-.tp-club.sel{border-color:#ffd76a;background:rgba(255,215,106,.1)}
+.tp-club:hover{background:rgba(16,200,229,.07);border-color:#2b5a72}
+.tp-club.sel{border-color:#10c8e5;background:rgba(16,200,229,.13)}
 .tp-club .cn{font-size:13px;font-weight:600;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tp-club .cl{font-size:10.5px;opacity:.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tp-club .ov{margin-left:auto;font-size:12px;font-weight:700;opacity:.75}
@@ -66,11 +67,26 @@ const CSS = `
 .tp-btn{border-radius:9px;padding:10px 16px;font:700 13px/1 inherit;cursor:pointer;
   border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#e9eef7}
 .tp-btn:hover{background:rgba(255,255,255,.13)}
-.tp-btn.go{background:linear-gradient(180deg,#ffd76a,#e8b73f);color:#1a1405;border-color:#ffd76a}
+.tp-btn.go{background:linear-gradient(180deg,#f1d77d,#b48a31);color:#10131a;border-color:#f7df93;
+  text-transform:uppercase;letter-spacing:.09em;font-size:11px}
 .tp-btn.go:hover{filter:brightness(1.07)}
 .tp-note{font-size:11px;opacity:.5;margin-left:auto;max-width:420px;text-align:right}
 .tp-xi{font-size:11.5px;opacity:.62;padding:0 20px 12px;line-height:1.6}
 .tp-xi b{opacity:.9;font-weight:700}
+/* Landscape phones have ~370px of height: the XI line and the prose note are
+   the first things to go, so the list and — crucially — the "Iniciar partida"
+   button stay on screen instead of being pushed past the panel's clip. */
+@media (max-height:560px){
+  .tp-head{padding:10px 14px}
+  .tp-title{font-size:13px}
+  .tp-slots{padding:10px 14px;gap:8px}
+  .tp-slot{padding:8px}
+  .tp-xi{display:none}
+  .tp-tools{padding:0 14px 8px}
+  .tp-list{min-height:54px;padding:4px 14px 8px}
+  .tp-foot{padding:10px 14px}
+  .tp-note{display:none}
+}
 @media (max-width:720px){
   .tp-slots{grid-template-columns:1fr;gap:8px}
   .tp-vs{display:none}
@@ -78,21 +94,9 @@ const CSS = `
   .tp-list{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
 }`;
 
-/** Original procedural crest: a two-colour shield with the club's initials. */
-function crestSVG(primary, secondary, initials, size = 34) {
-  const light = (hex) => {
-    const h = hex.replace('#', '');
-    const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
-    const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
-    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.55 ? '#14161c' : '#f4f7fc';
-  };
-  return `<svg width="${size}" height="${size}" viewBox="0 0 40 44" aria-hidden="true" style="flex:0 0 auto">
-    <path d="M2 2h36v24c0 9-9 14-18 16C11 40 2 35 2 26Z" fill="${primary}" stroke="${secondary}" stroke-width="2.5"/>
-    <path d="M2 15h36v6H2Z" fill="${secondary}" opacity=".85"/>
-    <text x="20" y="13" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11"
-      font-weight="800" fill="${light(primary)}">${initials}</text>
-  </svg>`;
-}
+/** The XFC 27 shield (src/crest.js), from the club's own two colours. */
+const crestSVG = (primary, secondary, initials, size = 34) =>
+  xfcCrest({ primary, secondary, abbr: initials }, size);
 
 /** The small HUD button that opens the picker (keyboard: T). */
 export function createPickerButton(picker) {
@@ -127,6 +131,7 @@ export function createTeamPicker({ homeId, awayId, seed, extraParams }) {
   wrap.innerHTML = `
     <div class="tp-panel" role="dialog" aria-modal="true" aria-label="Escolher times">
       <div class="tp-head">
+        ${brandSVG(34)}
         <div>
           <div class="tp-title">Escalação</div>
           <div class="tp-sub">XFC 27 · Football World Database</div>
@@ -149,7 +154,7 @@ export function createTeamPicker({ homeId, awayId, seed, extraParams }) {
         <button class="tp-btn" id="tp-rand" type="button">Sortear</button>
         <button class="tp-btn" id="tp-acher" type="button">Família Acher</button>
         <div class="tp-note">${SOURCE.clubs} clubes · ${SOURCE.leagues} ligas · ${SOURCE.players} jogadores fictícios.<br>
-          Escudos desenhados em código a partir das cores de cada clube.</div>
+          Escudos do XFC 27, desenhados em código a partir das cores de cada clube.</div>
       </div>
     </div>`;
   document.body.appendChild(wrap);

@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "FIFAcher"
+rootProject.name = "XFC"
 include ':app'

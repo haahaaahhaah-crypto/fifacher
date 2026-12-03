@@ -1,8 +1,8 @@
 // ---------------------------------------------------------------------------
-// XFC 27 clubs → FIFAcher teams.
+// XFC 27 clubs → XFC teams.
 //
 // The database gives a club two colours and 25 fictional players with real
-// football attributes. FIFAcher needs a kit, a procedural crest, eleven names
+// football attributes. XFC needs a kit, a procedural crest, eleven names
 // on shirts and a 4-3-3. Everything in between is derived here, in code, so
 // importing a different club never means authoring anything by hand.
 //
@@ -14,7 +14,7 @@ import { LEAGUES, CLUBS, SQUADS, SOURCE } from './xfc27.js';
 
 export { SOURCE };
 
-/** The original FIFAcher exhibition side — the Acher family XI. */
+/** The original XFC exhibition side — the Acher family XI. */
 export const ACHER_ID = 'acher-family';
 
 const leagueMap = new Map(LEAGUES.map((l) => [l[0], { id: l[0], name: l[1], country: l[2] }]));
@@ -163,7 +163,7 @@ const surnameOf = (name) => {
 const firstOf = (name) => name.trim().split(/\s+/)[0];
 
 /**
- * Best available XI for a club, as FIFAcher squad rows.
+ * Best available XI for a club, as XFC squad rows.
  * Each row: { n, name (shirt), role, first, spoken, shout, overall, pace, ... }
  */
 export function squadFromClub(clubId) {

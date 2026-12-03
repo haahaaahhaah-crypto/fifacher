@@ -520,5 +520,5 @@ export function createCameraRig(ctx, { ball, teams, match }) {
   camera.updateProjectionMatrix();
   pendingSnap = false;
 
-  return { camera, update, setMode };
+  return { camera, update, setMode, mode: () => userMode };
 }

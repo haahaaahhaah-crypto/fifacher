@@ -1,8 +1,12 @@
-# FIFAcher para Android
+# XFC para Android
 
 Um invólucro WebView em volta do mesmo jogo que roda no navegador. Nada de
 Unity, nada de porte: o gramado, a torcida, os uniformes, o áudio do estádio e a
 narração continuam sendo gerados em código pelo JavaScript de `src/`.
+
+> O nome do app é **XFC** (rótulo, ícone e versão), mas o `applicationId`
+> continua `com.fifacher.app`: mudar o id faria o Android tratar o APK novo como
+> outro aplicativo, instalando ao lado do antigo em vez de atualizar por cima.
 
 ## O que o CI entrega
 

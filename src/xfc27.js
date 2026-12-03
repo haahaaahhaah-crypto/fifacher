@@ -7,7 +7,7 @@
 //
 // Club names are the real-world ones the source database uses; every PLAYER is
 // fictional (the source flags them isFictional: true) and every crest in
-// FIFAcher is drawn in code from the club's two colours — no badge, logo or
+// XFC is drawn in code from the club's two colours — no badge, logo or
 // likeness is reproduced.
 //
 // 25 leagues · 300 clubs · 7500 players.

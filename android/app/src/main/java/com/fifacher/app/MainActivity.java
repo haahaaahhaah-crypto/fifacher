@@ -49,7 +49,7 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
 
         web = new WebView(this);
-        web.setBackgroundColor(Color.parseColor("#04060c"));
+        web.setBackgroundColor(Color.parseColor("#050b14"));
         setContentView(web);
 
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()

@@ -10,27 +10,25 @@
 // The maskable variant re-renders the art at 78% inside a full-bleed plate:
 // Android crops icons to a circle/squircle, and anything outside the central
 // safe zone gets sliced off.
-import puppeteer from 'puppeteer-core';
+import { launch } from './browser.mjs';
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const svg = readFileSync(join(ROOT, 'icon.svg'), 'utf8');
+const fgSvg = readFileSync(join(ROOT, 'icon-foreground.svg'), 'utf8');
 mkdirSync(join(ROOT, 'icons'), { recursive: true });
 
-const browser = await puppeteer.launch({
-  executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  headless: true,
-});
+const browser = await launch({ headless: true, args: ['--hide-scrollbars'] });
 
-async function render(size, { maskable = false } = {}) {
+async function render(size, { maskable = false, art = svg } = {}) {
   const page = await browser.newPage();
   await page.setViewport({ width: size, height: size, deviceScaleFactor: 1 });
   const inner = maskable
-    ? `<div style="position:absolute;inset:0;background:#0a1120"></div>
-       <div style="position:absolute;inset:11%">${svg}</div>`
-    : svg;
+    ? `<div style="position:absolute;inset:0;background:#0a1220"></div>
+       <div style="position:absolute;inset:11%">${art}</div>`
+    : art;
   await page.setContent(
     `<!doctype html><meta charset="utf-8">
      <style>html,body{margin:0;padding:0;background:transparent}
@@ -49,6 +47,8 @@ const jobs = [
   ['icons/icon-maskable-512.png', 512, { maskable: true }],
   ['icons/apple-touch-icon.png', 180, { maskable: true }],
   ['favicon-32.png', 32, {}],
+  // Android adaptive-icon foreground: shield on transparency, no plate.
+  ['icons/foreground-512.png', 512, { art: fgSvg }],
 ];
 
 for (const [out, size, opts] of jobs) {

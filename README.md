@@ -1,8 +1,8 @@
-# FIFACHER
+# XFC
 
-A broadcast-presentation football game built in Three.js, now playing the
+A broadcast-presentation football game built in Three.js, playing the
 **XFC 27 Football World Database**: **300 clubs, 25 leagues, 7500 fictional
-players**. The default fixture is **Bahia × Flamengo** under floodlights, with a
+players**, behind XFC 27's own club-hub menu and club shields. The default fixture is **Bahia × Flamengo** under floodlights, with a
 Brazilian commentary booth; press **T** to pick any other pairing.
 
 The original **Ligue Fable** derby — Sporting Club Draguignan (the Acher family
@@ -174,6 +174,10 @@ gives them a real origin, so the game loads unchanged.
 > draws); the synthesised stadium audio works normally. For spoken commentary,
 > install the web build from Chrome instead (below).
 
+The application id stays `com.fifacher.app` on purpose: renaming it would make
+the new APK a *different* app to Android, so it would install alongside the old
+one instead of updating it. The label, icon and version are XFC.
+
 Every push that touches the game rebuilds and republishes the APK, and the
 release notes carry the `apksigner`/`zipalign` verification plus a file listing,
 so a shell with missing assets can never be published silently. See
@@ -182,7 +186,7 @@ so a shell with missing assets can never be published silently. See
 ### Install it on a phone — PWA (keeps the voice)
 
 Open the site in Chrome on Android and choose **Add to Home screen**. The web
-manifest gives it the FIFAcher name, icon and a landscape, fullscreen launch,
+manifest gives it the XFC name, shield icon and a landscape, fullscreen launch,
 and `sw.js` caches the whole game so it starts with no network at all. Because
 this runs in Chrome rather than a WebView, the commentary keeps its voice.
 iOS: Share → Add to Home Screen. **Use the `https://` URL** — home-screen
@@ -213,6 +217,7 @@ doubles as an attract mode.
 | Shoot | `Space` | `A` (right face button) |
 | Switch player | `Q` / `Tab` | `L` or `R` |
 | Choose teams | `T` | — |
+| Menu / pause | `Esc` | — |
 | Quality preset | `O` | — |
 | Hide/show the FPS chip | `P` | — |
 | Mute commentary | `M` | — |
@@ -301,6 +306,42 @@ on the way down and slow on the way back.
 > atmosphere instead. Wiring a local audio file is trivial if you want one for
 > private use — but it should not be committed or deployed.
 
+## The XFC hub, and the switch that makes a phone playable
+
+The front end is XFC 27's club hub, ported: deep navy shell, cyan for anything
+active, gold reserved for the one action that matters, heavy uppercase headings,
+and the stadium kept visible behind the panel — here it is the live 3D scene
+rather than a photograph. `src/menu.js` owns two surfaces:
+
+- **the hub**, opened on load and by `Esc` or the ☰ button: the fixture with both
+  crests and overalls, Jogar, Trocar times, and cards for Times / Ajustes /
+  Câmera;
+- **settings**, opened from the hub or the gear during play: crowd, quality,
+  stadium sound, commentary, FPS chip.
+
+Both hold the match where it stands — the scene keeps rendering behind them but
+the clock does not run — which makes them the pause screen the game never had.
+"Voltar ao jogo" resumes. Choices persist in `localStorage` (`src/settings.js`);
+a URL flag overrides them for one load so captures stay deterministic.
+
+**The crowd switch is the point.** The bowl is ~43% of the frame, so turning it
+off buys back more than any quality tier does:
+
+| 640×360, software rasteriser | ms/frame |
+| --- | --- |
+| `low`, crowd on | 856 |
+| `medium`, crowd on | 1181 |
+| **`medium`, crowd off** | **674** |
+
+Medium without a crowd is *cheaper than low with one* — better grass, real
+depth of field, 3D spectators in the front row, and a faster frame. That is the
+trade the settings panel exists to offer.
+
+Crests come from `src/crest.js`: XFC 27's seven-point shield with a 145° two-tone
+gradient and the club's initials, derived from each club's own kit colours. One
+rule feeds the score bug, the picker and the hub, so all 300 clubs carry the same
+mark and nothing is fetched.
+
 ## URL parameters
 
 | Param | Values | Meaning |
@@ -315,6 +356,7 @@ on the way down and slow on the way back.
 | `q` | `ultra` `high` `medium` `low` | Pin a quality tier (disables the governor) |
 | `lang` | `pt-BR` `fr-FR` | Force a commentary booth |
 | `perf` | `0` | Hide the FPS/quality chip |
+| `crowd` | `0` `1` | Force the crowd off/on for this load, overriding the saved setting |
 
 `?t=` is what makes the screenshot tooling reproducible: it steps the fixed 120 Hz
 simulation forward, settles the camera damping, renders once and sets
@@ -332,7 +374,7 @@ spreads the cost over four tiers and closes the loop around the frame clock.
 | `ultra` | 2.0 | 0.75 | 4× | 3 × 3072² | 60 Hz | 12 | full | 6 | all | 8× | 1.00 | every frame |
 | `high` | 1.5 | 0.65 | 2× | 2 × 1536² | 30 Hz | 8 | half | 3 | all | 4× | 1.00 | 60 Hz |
 | `medium` (desktop start) | 1.25 | 0.55 | off | 1 × 1024² | 24 Hz | 6 | 0.45× | 1 | 1 in 2 | 2× | 0.72 | 45 Hz |
-| `low` (mobile start) | 1.0 | 0.50 | off | 1 × 512² | 12 Hz | off | 0.30× | 0 | 1 in 3 | 1× | 0.50 | 30 Hz |
+| `low` (mobile start) | 1.0 | 0.50 | off | 1 × 512² | 12 Hz | off | 0.30× | 0 | 1 in 3 | 1× | 0.72 | 30 Hz |
 
 The desktop start is `medium`, not `high`: the controller climbs to `ultra`
 within a few seconds on a machine that can afford it, and a weak one never has
@@ -415,10 +457,12 @@ changes took it apart:
   per light per fragment, on every lit pixel — also goes at `low`.
 
 Plus: bodies are lofted ring tubes, so one segment scale halves the cast's
-triangles in **both** the colour and the shadow pass; anisotropic filtering drops
-to 1× (the grass is a screen-filling plane at a grazing angle, i.e. the worst
-case); and the default framebuffer no longer asks for MSAA, because only a
-fullscreen quad ever reaches it — all antialiasing lives in the composer.
+triangles in **both** the colour and the shadow pass — though that turned out to
+buy nothing measurable here (876k → 495k triangles moved the frame by 0.4%), so
+the players keep 0.72 detail even on `low`; anisotropic filtering drops to 1×
+(the grass is a screen-filling plane at a grazing angle, i.e. the worst case);
+and the default framebuffer no longer asks for MSAA, because only a fullscreen
+quad ever reaches it — all antialiasing lives in the composer.
 
 Net at `low`: **876k → 495k triangles** and **1344 → 856 ms** on the software
 rasteriser, on top of the first pass. Absolute milliseconds there mean nothing
@@ -439,7 +483,7 @@ requestAnimationFrame rendering.
 | `lighting.js` | Night sky, fog, four floodlights, shadows, exposure |
 | `pitch.js` | Grass, markings, goals, nets, corner flags |
 | `stadium.js` | Terraces, roofs, ad boards, pylons, dugouts, tunnel |
-| `crowd.js` | ~27k instanced spectators in a single draw call |
+| `crowd.js` | ~27k instanced spectators, one draw call per stand |
 | `ball.js` | Ball physics — drag, Magnus, bounce, roll |
 | `players.js` | 22 players + referee: skeletons, kits, procedural animation |
 | `match.js` | Formations, AI decisions, rules, scoring, user input |
@@ -455,6 +499,9 @@ requestAnimationFrame rendering.
 | `xfc27.js` | Imported club/league/player database (generated) |
 | `club.js` | Database row → kit, crest, XI, attributes (pure data) |
 | `teampick.js` | The team-picker modal and its HUD button |
+| `crest.js` | The XFC 27 shield, one rule for the bug, the picker and the hub |
+| `menu.js` | The XFC club hub and the settings/pause panel |
+| `settings.js` | Persisted player preferences, URL-overridable |
 
 Stadium terraces and crowd seats are both derived from `STANDS`/`TIERS` and
 `forEachSeat()` in `util.js`, which is why spectators land exactly on the steps.
@@ -476,6 +523,7 @@ node tools/simcheck.js [secs] [seed]   # headless gameplay stats: goals, shape, 
 node tools/perf.js [cam] [secs] --gpu  # frame timings + real WebGL renderer string
 node tools/rendercost.mjs [w] [h] [q]  # true render cost, broken down by subsystem
 node tools/tacklecheck.mjs [secs] [seed] # AI takeaways: standing vs slide, asserted
+node tools/menucheck.mjs               # hub, crests, crowd switch, quality pin, pause
 node tools/makeicons.mjs               # rasterise icon.svg to the PNG icon set
 node tools/voicediag.mjs               # real-browser check of the spoken commentary
 node tools/inputcheck.js               # asserts the keyboard drives the controlled player

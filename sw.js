@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Service worker — makes FIFAcher installable and fully offline.
+// Service worker — makes XFC installable and fully offline.
 //
 // The game already ships zero external requests; this only turns "loads with no
 // network" into "loads with no network *after the first visit*", which is what
@@ -14,7 +14,7 @@
 // Bump VERSION on a release that must invalidate everything immediately.
 // ---------------------------------------------------------------------------
 
-const VERSION = 'fifacher-1.2.0';
+const VERSION = 'xfc-1.3.0';
 const CORE = [
   './', './index.html', './manifest.webmanifest', './sw.js',
   './icon.svg', './favicon-32.png',

@@ -11,6 +11,7 @@
 // ---------------------------------------------------------------------------
 
 import { TEAMS, VENUE, clamp, lerp, damp } from './util.js';
+import { crestSVG, brandSVG } from './crest.js';
 
 // ---- tiny helpers ----------------------------------------------------------
 
@@ -98,25 +99,12 @@ const CSS = `
 .fh-comp { display:flex; align-items:center; padding:0 11px;
   border-right:1px solid rgba(255,255,255,.11);
   background:linear-gradient(180deg, rgba(255,255,255,.075) 0%, rgba(255,255,255,.015) 100%); }
-.fh-comp-mark { position:relative; width:27px; height:27px; border-radius:7px; overflow:hidden;
-  display:flex; align-items:center; justify-content:center;
-  background:linear-gradient(152deg,#3a4a7d 0%, #1b2547 52%, #0e1530 100%);
-  border:1px solid rgba(255,255,255,.24);
-  box-shadow:0 2px 5px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.18); }
-.fh-comp-mark b { font-size:11.5px; font-weight:900; letter-spacing:.01em; line-height:1;
-  color:#f4cd72; text-shadow:0 1px 2px rgba(0,0,0,.55); transform:translateY(-1px); }
-.fh-comp-mark i { position:absolute; left:4px; right:4px; bottom:3.5px; height:2px; border-radius:1px;
-  background:linear-gradient(90deg,#f4cd72,#c78f22); }
+.fh-comp-mark { display:flex; align-items:center; justify-content:center;
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
 
 /* team block */
 .fh-teams { display:flex; align-items:center; padding:0 13px; }
 .fh-crest-drop { flex:none; filter:drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
-.fh-crest { position:relative; }
-.fh-crest, .fh-crest-inner { clip-path:polygon(0 0, 100% 0, 100% 63%, 50% 100%, 0 63%); }
-.fh-crest-inner { position:absolute; }
-.fh-crest-band { position:absolute; left:0; right:0;
-  display:flex; align-items:center; justify-content:center; box-shadow:0 1px 4px rgba(0,0,0,.3); }
-.fh-crest-abbr { font-weight:900; letter-spacing:.06em; text-indent:.06em; line-height:1; }
 
 /* both sides always carry a tab, so the bug stays symmetric; the tab of the
    team on the ball fills with its kit colour — no floating underline */
@@ -254,31 +242,10 @@ export function createHud({ match } = {}) {
    * secondary band carrying the abbreviation (or a monogram at small sizes).
    */
   function buildCrest(parent, T, w, opts = {}) {
-    const h = Math.round(w * 1.16);
-    const rim = Math.max(1, Math.round(w * 0.05));
-    const bandH = opts.bandH || Math.max(7, Math.round(h * 0.3));
     const drop = el('fh-crest-drop', parent);
-    const crest = el('fh-crest', drop);
-    crest.style.width = w + 'px';
-    crest.style.height = h + 'px';
-    // light shirts get a dark rim so the badge silhouette still reads on glass
-    crest.style.background = luminance(T.primary) > 0.6 ? '#161d30' : 'rgba(238,243,252,.92)';
-    const inner = el('fh-crest-inner', crest);
-    inner.style.inset = rim + 'px';
-    inner.style.background =
-      `linear-gradient(118deg, ${shade(T.primary, 0.1)} 0%, ${T.primary} 49.5%, ` +
-      `${shade(T.primary, -0.2)} 50.5%, ${shade(T.primary, -0.32)} 100%)`;
-    const band = el('fh-crest-band', inner);
-    band.style.background = T.secondary;
-    band.style.height = bandH + 'px';
-    band.style.top = `calc(50% - ${(bandH / 2).toFixed(1)}px)`;
-    const abbr = el('fh-crest-abbr', band, 'span');
-    abbr.style.fontSize = (opts.fontSize || Math.round(bandH * 0.62)) + 'px';
-    abbr.style.color = luminance(T.secondary) > 0.6 ? '#10141c' : '#ffffff';
-    // Both clubs abbreviate to an S-word, so a single-letter monogram reads as
-    // the same badge twice. Always show the full abbreviation, just tighter.
-    setText(abbr, T.abbr);
-    if (opts.mono) abbr.style.fontSize = Math.max(6, Math.round(bandH * 0.46)) + 'px';
+    // One shield rule for the whole product — see src/crest.js. The bug uses
+    // the same mark as the menu and the picker, just smaller.
+    drop.innerHTML = crestSVG(T, w, { title: T.name });
     return drop;
   }
 
@@ -290,8 +257,7 @@ export function createHud({ match } = {}) {
   // competition mark (leads the package, like every real broadcast bug)
   const compSeg = el('fh-comp', bugRow);
   const compMark = el('fh-comp-mark', compSeg);
-  setText(el('', compMark, 'b'), 'LF');
-  el('', compMark, 'i');
+  compMark.innerHTML = brandSVG(23);
 
   // team block: crest · abbr · score – score · abbr · crest
   const teamsSeg = el('fh-teams', bugRow);

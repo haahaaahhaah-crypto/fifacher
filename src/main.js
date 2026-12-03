@@ -14,7 +14,9 @@ import { createPostFX } from './postfx.js';
 import { createCommentary } from './commentary.js';
 import { createAudio } from './audio.js';
 import { createPerf, detectMobile } from './perf.js';
-import { resolveFixture, ACHER_ID, DEFAULT_HOME, DEFAULT_AWAY } from './club.js';
+import { resolveFixture, squadRating, ACHER_ID, DEFAULT_HOME, DEFAULT_AWAY } from './club.js';
+import { createSettings } from './settings.js';
+import { createMenu } from './menu.js';
 import { createTeamPicker, createPickerButton } from './teampick.js';
 
 const params = new URLSearchParams(location.search);
@@ -24,6 +26,9 @@ const CAM_MODE = params.get('cam') || 'broadcast';
 // Coarse pointer + small viewport => phone/tablet, which starts on the cheap
 // path (smaller crowd, smaller textures, fewer shadow casters).
 const IS_MOBILE = detectMobile();
+// Player preferences (torcida, qualidade, som, narração, chip). The URL wins
+// over storage so a capture stays deterministic.
+const prefs = createSettings(params);
 const LIVE = params.get('live') === '1'; // keep animating even in shot mode
 
 // --- Fixture ---------------------------------------------------------------
@@ -53,7 +58,12 @@ const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'h
 // Phone panels are 3x DPR; rendering a 1080p-class scene at 3x melts the GPU
 // and the battery for detail nobody can resolve at arm's length. The cap and
 // the render scale below it both belong to the perf governor.
-const perf = createPerf({ renderer, params });
+// A stored quality choice is handed to the governor as if it were ?q=, so
+// there is exactly one code path for "the user pinned a tier".
+const perfParams = new URLSearchParams(params);
+if (prefs.get('quality') !== 'auto') perfParams.set('q', prefs.get('quality'));
+else perfParams.delete('q');
+const perf = createPerf({ renderer, params: perfParams });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, perf.settings().dprCap));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -84,6 +94,10 @@ const lighting = createLighting(ctx);
 const pitch = createPitch(ctx);
 const stadium = createStadium(ctx);
 const crowd = createCrowd(ctx);
+// The bowl is the single most expensive thing in the frame (~44% of it on a
+// software rasteriser). Turning it off is the lever that lets a phone run the
+// MEDIUM tier instead of LEVE, so it is a setting, not a compile-time flag.
+crowd.group.visible = prefs.get('crowd');
 const ball = createBall(ctx);
 const teams = createTeams(ctx);
 const match = createMatch(ctx, { ball, teams, pitch });
@@ -122,21 +136,55 @@ if (SHOT_T === null) {
     extraParams: keep.toString(),
   });
   createPickerButton(picker);
-  // First visit with no fixture chosen: introduce the database once, then
-  // never again — the match itself is the point, not a modal on every load.
-  if (!params.has('home') && !params.has('away')) {
-    let seen = false;
-    try { seen = localStorage.getItem('fifacher.pickerSeen') === '1'; } catch (e) { /* private mode */ }
-    if (!seen) {
-      picker.open();
-      try { localStorage.setItem('fifacher.pickerSeen', '1'); } catch (e) { /* ignore */ }
-    }
+}
+
+// --- XFC hub + settings ----------------------------------------------------
+// The menu replaces the old first-run picker modal: it introduces the fixture,
+// the database and the settings in one place, and holds the match at the
+// kickoff until the player presses Jogar.
+const ovr = (id) => { try { return squadRating(id); } catch (e) { return null; } };
+const menu = createMenu({
+  settings: prefs,
+  perf,
+  picker,
+  rig,
+  audio,
+  commentary,
+  capture: SHOT_T !== null,
+  venue: VENUE,
+  fixture: FIXTURE ? {
+    home: { ...TEAMS.home, ovr: ovr(HOME_ID) },
+    away: { ...TEAMS.away, ovr: ovr(AWAY_ID) },
+    competition: VENUE.competition,
+  } : null,
+});
+
+/** Push a preference into the subsystem that owns it. */
+function applyPref(key) {
+  const v = prefs.get(key);
+  if (key === 'crowd') {
+    crowd.group.visible = v;
+    renderer.shadowMap.needsUpdate = true;
+  } else if (key === 'quality') {
+    perf.setMode(v);
+  } else if (key === 'fps') {
+    perf.setVisible(v);
+  } else if (key === 'sound') {
+    if (audio.muted === v) audio.toggleMute();
+  } else if (key === 'voice') {
+    if (commentary.muted === v) commentary.toggleMute();
   }
 }
+prefs.on(applyPref);
+// 'quality' is deliberately absent: the governor was constructed with the
+// pinned tier already, and calling setMode('auto') here would jump straight to
+// the optimistic ceiling instead of starting in the middle and climbing.
+for (const k of ['crowd', 'fps', 'sound', 'voice']) applyPref(k);
+if (SHOT_T === null) menu.open();
 
 window.__APP = {
   scene, renderer, ball, teams, match, rig, commentary, audio, perf, postfx, THREE,
-  fixture: FIXTURE, picker,
+  fixture: FIXTURE, picker, crowd, settings: prefs, menu,
 };
 
 // --- Loop -------------------------------------------------------------------
@@ -151,7 +199,7 @@ function frameUpdate(dt) {
   const ex = match.state ? match.state.excitement || 0 : 0;
   // Skeletons at display rate (or the tier's pose rate), never at sim rate.
   if (perf.poseDue(dt)) teams.pose(dt);
-  crowd.update(dt, ex);
+  if (crowd.group.visible) crowd.update(dt, ex);
   lighting.update(dt);
   if (stadium.update) stadium.update(dt);
   if (pitch.update) pitch.update(dt, match.state);
@@ -208,14 +256,20 @@ function startLoop() {
     let frameDt = rawMs / 1000;
     last = now;
     frameDt = Math.min(frameDt, 0.25);
-    acc += frameDt;
-    let steps = 0;
-    while (acc >= SIM_DT && steps < MAX_SUBSTEPS) {
-      simTick(SIM_DT);
-      acc -= SIM_DT;
-      steps++;
+    // The hub and the settings panel hold the match where it stands: the
+    // scene keeps rendering behind them, but the clock does not run.
+    if (menu.blocksSim) {
+      acc = 0;
+    } else {
+      acc += frameDt;
+      let steps = 0;
+      while (acc >= SIM_DT && steps < MAX_SUBSTEPS) {
+        simTick(SIM_DT);
+        acc -= SIM_DT;
+        steps++;
+      }
+      if (acc > SIM_DT) acc = 0; // behind and out of budget: drop the debt
     }
-    if (acc > SIM_DT) acc = 0; // behind and out of budget: drop the debt
     frameUpdate(frameDt);
     // Shadow maps are the most expensive thing in the frame that nobody needs
     // at 60 Hz — a floodlight shadow moving at 30 Hz is indistinguishable.

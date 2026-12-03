@@ -34,7 +34,11 @@ export const TIERS = {
     label: 'LEVE', dprCap: 1.0, minScale: 0.50,
     msaa: 0, shadowCasters: 1, shadowMap: 512, shadowHz: 12,
     dofTaps: 0, smaa: false, bloomScale: 0.30,
-    rows3D: 0, fanStride: 3, aniso: 1, poseHz: 30, bodyDetail: 0.5,
+    // Body tessellation is NOT a frame-time lever here: halving it took the
+    // low tier from 876k to 495k triangles and moved the frame by 0.4% (noise),
+    // because the bowl is fill-bound, not vertex-bound. So the players keep
+    // their detail even on LEVE — they are the thing you actually look at.
+    rows3D: 0, fanStride: 3, aniso: 1, poseHz: 30, bodyDetail: 0.72,
   },
   medium: {
     label: 'MÉDIO', dprCap: 1.25, minScale: 0.55,
@@ -340,6 +344,8 @@ export function createPerf({ renderer, params }) {
     shadowDue,
     poseDue,
     cycle,
+    /** Settings owns the chip's visibility; P still toggles it ad hoc. */
+    setVisible(v) { visible = !!v; paint(); },
     setMode,
     setTier,
     applyAll,
