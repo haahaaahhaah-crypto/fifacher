@@ -85,6 +85,49 @@ jobs:
              "out/FIFAcher-1.1.0-build${{ github.run_number }}.apk"
           ls -lh out/
 
+      # A WebView shell with missing assets opens black, so assert the game is
+      # really inside the package before publishing it.
+      - name: Verify the APK and write the release notes
+        run: |
+          APK=$(ls out/*.apk)
+          for f in AndroidManifest.xml classes.dex resources.arsc \
+                   assets/www/index.html assets/www/src/main.js \
+                   assets/www/src/xfc27.js assets/www/src/perf.js \
+                   assets/www/vendor/three/build/three.module.js \
+                   assets/www/manifest.webmanifest assets/www/icons/icon-192.png; do
+            if ! unzip -l "$APK" "$f" > /dev/null 2>&1; then
+              echo "::error::missing from APK: $f"; exit 1
+            fi
+          done
+          SIG=$(unzip -l "$APK" | grep -cE 'META-INF/.*\.(RSA|DSA|EC)' || true)
+          ENTRIES=$(unzip -l "$APK" | tail -1)
+          WEB=$(unzip -l "$APK" | grep -c 'assets/www/' || true)
+          SIZE=$(du -h "$APK" | cut -f1)
+          {
+            cat <<'INTRO'
+          APK Android do FIFAcher — instala direto, sem loja.
+
+          **Como instalar**
+          1. Baixe o `.apk` abaixo no celular.
+          2. Toque nele e autorise "instalar apps desconhecidos" para o navegador ou gerenciador de arquivos.
+          3. Abra o FIFAcher — funciona 100% offline e não pede nenhuma permissão.
+
+          **Notas**
+          - Assinado com chave de *debug*: serve para sideload, não para a Play Store.
+          - O Android WebView não expõe `speechSynthesis`, então a narração aparece como **legenda** (o áudio do estádio funciona normalmente). Para ter voz, instale a versão web pelo Chrome.
+          - Times do XFC 27: 300 clubes, 25 ligas, 7500 jogadores. Toque em **TIMES** para escalar.
+          - Qualidade gráfica adaptativa: o chip no canto superior direito mostra o FPS e troca o nível.
+
+          INTRO
+            echo "**Verificado neste build**"
+            echo ""
+            echo "- Tamanho: \`$SIZE\`, assinaturas v1: \`$SIG\`"
+            echo "- Arquivos do jogo dentro do APK: \`$WEB\`"
+            echo "- \`AndroidManifest.xml\`, \`classes.dex\`, \`resources.arsc\`, \`index.html\`, \`src/\`, \`vendor/three\` e ícones: presentes"
+            echo "- \`$ENTRIES\`"
+          } > release-body.md
+          cat release-body.md
+
       - uses: actions/upload-artifact@v4
         with:
           name: FIFAcher-apk
@@ -96,19 +139,7 @@ jobs:
         with:
           tag_name: apk-1.1.0-build${{ github.run_number }}
           name: FIFAcher 1.1.0 — APK (build ${{ github.run_number }})
-          body: |
-            APK Android do FIFAcher — instala direto, sem loja.
-
-            **Como instalar**
-            1. Baixe o `.apk` abaixo no celular.
-            2. Toque nele e autorise "instalar apps desconhecidos" para o navegador/gerenciador de arquivos.
-            3. Abra o FIFAcher — funciona 100% offline, sem nenhuma permissão.
-
-            **Notas**
-            - Assinado com chave de *debug*: serve para sideload, não para a Play Store.
-            - O Android WebView não expõe `speechSynthesis`, então a narração sai como **legenda** na tela (o áudio do estádio funciona normalmente).
-            - Times do XFC 27: 300 clubes, 25 ligas. Toque em **TIMES** para escalar.
-            - Qualidade gráfica adaptativa: o chip no canto superior direito mostra o FPS e permite trocar o nível.
+          body_path: release-body.md
           files: out/*.apk
           draft: false
           prerelease: false
