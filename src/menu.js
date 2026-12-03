@@ -197,7 +197,7 @@ const esc = (s) => String(s == null ? '' : s)
 const QUALITY_LABEL = { auto: 'Auto', low: 'Leve', medium: 'Médio', high: 'Alto', ultra: 'Ultra' };
 
 export function createMenu({
-  settings, perf, picker, rig, audio, commentary, fixture, venue, capture = false,
+  settings, perf, picker, rig, fixture, venue, capture = false,
 }) {
   const style = document.createElement('style');
   style.textContent = CSS;
@@ -362,7 +362,9 @@ export function createMenu({
     root.classList.add('on');
     // A wide, settled stadium shot behind the panel, and the match held at the
     // kickoff so pressing Jogar starts a real 0-0 rather than mid-half.
-    if (rig) { prevCam = rig.mode ? rig.mode() : null; rig.setMode('stadium'); }
+    // Only remember the camera on the FIRST open: re-entering the hub from the
+    // settings panel would otherwise save 'stadium' as the camera to restore.
+    if (rig && prevCam === null) { prevCam = rig.mode ? rig.mode() : null; rig.setMode('stadium'); }
   }
 
   function close() {
@@ -437,9 +439,5 @@ export function createMenu({
     /** The hub and the settings panel both hold the match where it is. */
     get blocksSim() { return hubOpen || setOpen; },
     get hubOpen() { return hubOpen; },
-    applyAudio() {
-      if (audio && audio.muted === settings.get('sound')) audio.toggleMute();
-      if (commentary && commentary.muted === settings.get('voice')) commentary.toggleMute();
-    },
   };
 }

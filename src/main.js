@@ -148,8 +148,6 @@ const menu = createMenu({
   perf,
   picker,
   rig,
-  audio,
-  commentary,
   capture: SHOT_T !== null,
   venue: VENUE,
   fixture: FIXTURE ? {
