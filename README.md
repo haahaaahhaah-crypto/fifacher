@@ -152,12 +152,45 @@ clips.
 npm run serve          # http://localhost:8017
 ```
 
-### Install it on a phone
+### Install it on a phone — APK
+
+A sideloadable Android APK is built by CI and attached to a GitHub Release:
+
+**<https://github.com/haahaaahhaah-crypto/fifacher/releases/latest>**
+
+`android/` is a fullscreen-landscape WebView around this exact web build — no
+port, no Unity. `tools/stage-android.mjs` copies the game into the APK assets at
+build time, so the shell can never drift from `src/`. It asks for **no
+permissions at all**, not even `INTERNET`: everything is generated in code and
+bundled, so it runs fully offline.
+
+The one non-obvious piece is `WebViewAssetLoader`: `index.html` uses ES modules
+and an import map, and a module loaded from `file://` is blocked by CORS in
+Chromium. Serving the same bytes from `https://appassets.androidplatform.net`
+gives them a real origin, so the game loads unchanged.
+
+> **The WebView has no `speechSynthesis`** — only full Chrome implements it. In
+> the APK the commentary arrives as its **subtitle** (which the game always
+> draws); the synthesised stadium audio works normally. For spoken commentary,
+> install the web build from Chrome instead (below).
+
+Every push that touches the game rebuilds and republishes the APK, and the
+release notes carry the `apksigner`/`zipalign` verification plus a file listing,
+so a shell with missing assets can never be published silently. See
+`android/README.md` for local builds.
+
+### Install it on a phone — PWA (keeps the voice)
 
 Open the site in Chrome on Android and choose **Add to Home screen**. The web
-manifest gives it the FIFAcher name, icon and a landscape, fullscreen launch.
+manifest gives it the FIFAcher name, icon and a landscape, fullscreen launch,
+and `sw.js` caches the whole game so it starts with no network at all. Because
+this runs in Chrome rather than a WebView, the commentary keeps its voice.
 iOS: Share → Add to Home Screen. **Use the `https://` URL** — home-screen
-install and some browser APIs require a secure context.
+install, service workers and some browser APIs require a secure context.
+
+The service worker is skipped in `?t=` capture mode (a stale cache would break
+screenshot determinism) and inside the Android shell (every byte is already in
+the APK).
 
 Any static server works — three.js is vendored into `vendor/`, so the site needs
 no build step, no CDN and no `npm install` to run. `npm install` is only needed

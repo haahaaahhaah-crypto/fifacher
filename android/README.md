@@ -10,6 +10,12 @@ O workflow `.github/workflows/android-apk.yml` compila e publica um `.apk`
 assinado com chave de **debug** em *Releases* a cada push que toque no jogo ou
 neste diretório. Esse APK instala direto no celular (sideload), sem loja.
 
+**Download: <https://github.com/haahaaahhaah-crypto/fifacher/releases/latest>**
+
+O corpo da release traz a verificação do próprio build (`apksigner`, `zipalign`
+e a contagem de arquivos do jogo dentro do pacote) — um shell sem o jogo dentro
+não passa.
+
 > Se o repositório for um fork, o GitHub Actions vem **desativado**. Ative em
 > **Settings → Actions → General → Allow all actions and reusable workflows** e
 > o próximo push (ou *Run workflow*) gera o APK.
