@@ -1,0 +1,6 @@
+// Top-level build file. The app is a thin WebView shell around the game in
+// src/ — all the football lives in JavaScript, so there is nothing to compile
+// here beyond one Activity.
+plugins {
+    id 'com.android.application' version '8.5.2' apply false
+}

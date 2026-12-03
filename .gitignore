@@ -11,3 +11,11 @@ package-lock.json
 
 # Local perf/screenshot scratch space
 .shots/
+
+# Android build: the game is staged into assets at build time (tools/stage-android.mjs)
+android/app/src/main/assets/www/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+out/

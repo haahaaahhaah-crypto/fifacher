@@ -86,6 +86,18 @@
     // Block the double-tap-to-zoom gesture that survives user-scalable=no on iOS.
     document.addEventListener('gesturestart', (e) => e.preventDefault());
   </script>
+  <script>
+    // Installable + offline. Skipped in the headless capture harness (a stale
+    // cache would break ?t= determinism) and inside the Android shell, where
+    // every byte is already in the APK.
+    if ('serviceWorker' in navigator && location.protocol === 'https:' &&
+        location.hostname !== 'appassets.androidplatform.net' &&
+        !new URLSearchParams(location.search).has('t')) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  </script>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>

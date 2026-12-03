@@ -9,7 +9,9 @@
     "check": "node tools/clubcheck.mjs && node tools/perfcheck.mjs",
     "sim": "node tools/simcheck.js 180 7",
     "perf": "node tools/perf.js",
-    "import:xfc27": "node tools/xfc27-import.mjs"
+    "import:xfc27": "node tools/xfc27-import.mjs",
+    "android:stage": "node tools/stage-android.mjs",
+    "android:apk": "node tools/stage-android.mjs && gradle -p android assembleDebug"
   },
   "dependencies": {
     "three": "^0.166.1"

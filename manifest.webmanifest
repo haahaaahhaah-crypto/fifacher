@@ -1,7 +1,7 @@
 {
   "name": "FIFAcher",
   "short_name": "FIFAcher",
-  "description": "Broadcast-presentation football at Armor Park — Sporting Club Draguignan vs Stade Saint-Aubinais. Everything procedural, no assets.",
+  "description": "Futebol com apresentação de TV em Three.js — 300 clubes do XFC 27, tudo procedural e offline.",
   "id": "fifacher",
   "start_url": "./",
   "scope": "./",
@@ -9,11 +9,39 @@
   "orientation": "landscape",
   "background_color": "#04060c",
   "theme_color": "#04060c",
-  "categories": ["games", "sports"],
+  "categories": [
+    "games",
+    "sports"
+  ],
   "icons": [
-    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "lang": "pt-BR",
+  "display_override": [
+    "fullscreen",
+    "standalone"
   ]
 }

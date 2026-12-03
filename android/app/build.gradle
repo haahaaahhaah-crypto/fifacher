@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.fifacher.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.fifacher.app"
+        // WebGL2 needs a Chromium WebView, which every device from 7.0 onward
+        // has ever had updated through the Play Store.
+        minSdk 24
+        targetSdk 34
+        versionCode 3
+        versionName "1.1.0"
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix ""
+            minifyEnabled false
+        }
+        release {
+            minifyEnabled false
+            // Signed with the debug key so `assembleRelease` also produces an
+            // APK that installs by sideloading. Replace with a real keystore
+            // before anything resembling a store submission.
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // The game ships no native code and no per-ABI anything; one APK fits all.
+    packagingOptions {
+        resources.excludes += ['META-INF/*.version']
+    }
+}
+
+dependencies {
+    // WebViewAssetLoader serves the bundled game over a real https origin, so
+    // ES modules and the import map in index.html work. Loading them straight
+    // from file:// would be blocked by CORS — that is the single reason this
+    // dependency exists.
+    implementation 'androidx.webkit:webkit:1.11.0'
+}
