@@ -16,6 +16,12 @@ android {
         versionName "1.1.0"
     }
 
+    // AGP 8 turns BuildConfig generation OFF by default; MainActivity reads
+    // BuildConfig.DEBUG to decide whether to allow WebView remote debugging.
+    buildFeatures {
+        buildConfig true
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix ""
@@ -36,7 +42,7 @@ android {
     }
 
     // The game ships no native code and no per-ABI anything; one APK fits all.
-    packagingOptions {
+    packaging {
         resources.excludes += ['META-INF/*.version']
     }
 }

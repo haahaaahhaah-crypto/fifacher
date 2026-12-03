@@ -60,7 +60,23 @@ jobs:
           gradle-version: '8.7'
 
       - name: Assemble
-        run: gradle -p android assembleDebug --no-daemon --stacktrace
+        id: assemble
+        run: |
+          set -o pipefail
+          gradle -p android assembleDebug --no-daemon --stacktrace 2>&1 | tee gradle.log
+
+      # The Actions log-download host is not reachable from every dev
+      # environment, so a failed build pushes its own tail back to the branch.
+      # The path filter above does not match this file, so it cannot loop.
+      - name: Return the failure log
+        if: failure() && steps.assemble.outcome == 'failure'
+        run: |
+          tail -c 60000 gradle.log > ci-failure.log
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ci-failure.log
+          git commit -m "CI: gradle failure log [skip ci]"
+          git push origin HEAD:${{ github.ref_name }}
 
       - name: Name the APK
         run: |
