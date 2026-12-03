@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeRng } from './util.js';
+import { makeRng, TEAMS, VENUE, applyFixture } from './util.js';
 import { createInput } from './input.js';
 import { createLighting } from './lighting.js';
 import { createPitch } from './pitch.js';
@@ -13,30 +13,44 @@ import { createHud } from './hud.js';
 import { createPostFX } from './postfx.js';
 import { createCommentary } from './commentary.js';
 import { createAudio } from './audio.js';
+import { createPerf, detectMobile } from './perf.js';
+import { resolveFixture, ACHER_ID, DEFAULT_HOME, DEFAULT_AWAY } from './club.js';
+import { createTeamPicker, createPickerButton } from './teampick.js';
 
 const params = new URLSearchParams(location.search);
 const SEED = parseInt(params.get('seed') || '7', 10);
 const SHOT_T = params.get('t') ? parseFloat(params.get('t')) : null;
 const CAM_MODE = params.get('cam') || 'broadcast';
-// Coarse pointer + small viewport => phone/tablet. Drop to the low-cost path
-// (smaller crowd, smaller textures, fewer shadow casters) unless overridden.
-const IS_MOBILE = (() => {
-  try {
-    return window.matchMedia('(pointer: coarse)').matches &&
-      Math.min(window.innerWidth, window.innerHeight) < 900;
-  } catch (e) { return false; }
-})();
-const QUALITY = params.get('quality') || (IS_MOBILE ? 'low' : 'high');
+// Coarse pointer + small viewport => phone/tablet, which starts on the cheap
+// path (smaller crowd, smaller textures, fewer shadow casters).
+const IS_MOBILE = detectMobile();
 const LIVE = params.get('live') === '1'; // keep animating even in shot mode
 
+// --- Fixture ---------------------------------------------------------------
+// XFC 27 supplies the clubs. `home`/`away` take a club id from src/xfc27.js;
+// `acher-family` (on either side) restores the original hand-authored
+// exhibition, Acher cheats included. With no params at all the default is a
+// Brasileirão fixture.
+const HOME_ID = params.get('home') || DEFAULT_HOME;
+const AWAY_ID = params.get('away') || DEFAULT_AWAY;
+const EXHIBITION = HOME_ID === ACHER_ID || AWAY_ID === ACHER_ID;
+const FIXTURE = EXHIBITION ? null : applyFixture(resolveFixture(HOME_ID, AWAY_ID));
+
 const SIM_DT = 1 / 120;
+// A slow frame must not buy itself a pile of catch-up simulation: 30 substeps
+// of AI + locomotion on top of an already late frame is how a hitch turns into
+// a freeze. Eight is 66 ms of sim — full match speed down to 15 fps, about
+// 1.3 ms of CPU now that posing is out of this loop — and any debt beyond that
+// is dropped rather than carried.
+const MAX_SUBSTEPS = 8;
 
 // --- Renderer ---------------------------------------------------------------
 const renderer = new THREE.WebGLRenderer({ antialias: !IS_MOBILE, powerPreference: 'high-performance' });
 // Phone panels are 3x DPR; rendering a 1080p-class scene at 3x melts the GPU
-// and the battery for detail nobody can resolve at arm's length.
-const MAX_DPR = IS_MOBILE ? 1.5 : 2;
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_DPR));
+// and the battery for detail nobody can resolve at arm's length. The cap and
+// the render scale below it both belong to the perf governor.
+const perf = createPerf({ renderer, params });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, perf.settings().dprCap));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -47,7 +61,13 @@ document.getElementById('app').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 const rng = makeRng(SEED);
-const ctx = { scene, renderer, rng, quality: QUALITY };
+// `quality` stays as the coarse two-value flag the older modules and tools
+// read; `perf` carries the real per-tier settings.
+const ctx = {
+  scene, renderer, rng, perf,
+  quality: perf.tier === 'low' ? 'low' : 'high',
+  squads: FIXTURE ? { home: FIXTURE.homeSquad, away: FIXTURE.awaySquad } : null,
+};
 
 // --- Build world ------------------------------------------------------------
 const lighting = createLighting(ctx);
@@ -63,23 +83,64 @@ ctx.camera = rig.camera;
 const hud = createHud({ match });
 const postfx = createPostFX(ctx, { camera: rig.camera });
 const input = createInput();
-const commentary = createCommentary({ match, rng: makeRng(SEED ^ 0x9e37) });
+const commentary = createCommentary({
+  match,
+  rng: makeRng(SEED ^ 0x9e37),
+  roster: FIXTURE ? { home: FIXTURE.homeSquad, away: FIXTURE.awaySquad } : null,
+  lang: params.get('lang') || (FIXTURE ? FIXTURE.lang : 'fr-FR'),
+  venue: { short: VENUE.short, team: TEAMS.home.short },
+  exhibition: EXHIBITION,
+});
 const audio = createAudio({ match, rng: makeRng(SEED ^ 0x51ab) });
 
 rig.setMode(CAM_MODE);
 
-window.__APP = { scene, renderer, ball, teams, match, rig, commentary, audio, THREE };
+perf.attach({ postfx, lighting, onResize: () => resize() });
+
+// --- Team picker -----------------------------------------------------------
+// Shot mode is a headless capture: no modal, no button, nothing over the frame.
+let picker = null;
+if (SHOT_T === null) {
+  const keep = new URLSearchParams();
+  for (const k of ['q', 'quality', 'perf', 'cam', 'cicada', 'lang']) {
+    if (params.has(k)) keep.set(k, params.get(k));
+  }
+  picker = createTeamPicker({
+    homeId: EXHIBITION ? ACHER_ID : HOME_ID,
+    awayId: EXHIBITION ? ACHER_ID : AWAY_ID,
+    seed: SEED,
+    extraParams: keep.toString(),
+  });
+  createPickerButton(picker);
+  // First visit with no fixture chosen: introduce the database once, then
+  // never again — the match itself is the point, not a modal on every load.
+  if (!params.has('home') && !params.has('away')) {
+    let seen = false;
+    try { seen = localStorage.getItem('fifacher.pickerSeen') === '1'; } catch (e) { /* private mode */ }
+    if (!seen) {
+      picker.open();
+      try { localStorage.setItem('fifacher.pickerSeen', '1'); } catch (e) { /* ignore */ }
+    }
+  }
+}
+
+window.__APP = {
+  scene, renderer, ball, teams, match, rig, commentary, audio, perf, postfx, THREE,
+  fixture: FIXTURE, picker,
+};
 
 // --- Loop -------------------------------------------------------------------
 function simTick(dt) {
   match.setUserInput(input.sample());
   match.update(dt);
-  teams.update(dt);
+  teams.step(dt);
   ball.update(dt);
 }
 
 function frameUpdate(dt) {
   const ex = match.state ? match.state.excitement || 0 : 0;
+  // Skeletons at display rate (or the tier's pose rate), never at sim rate.
+  if (perf.poseDue(dt)) teams.pose(dt);
   crowd.update(dt, ex);
   lighting.update(dt);
   if (stadium.update) stadium.update(dt);
@@ -97,11 +158,13 @@ function render() {
 
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_DPR));
+  // The governor owns the pixel ratio (DPR cap × render scale); asking for it
+  // here instead of recomputing keeps the two from fighting each other.
   renderer.setSize(w, h);
   rig.camera.aspect = w / h;
   rig.camera.updateProjectionMatrix();
   postfx.resize(w, h);
+  renderer.shadowMap.needsUpdate = true;
 }
 window.addEventListener('resize', resize);
 // iOS fires orientationchange before the viewport metrics settle.
@@ -129,15 +192,25 @@ function startLoop() {
   let acc = 0;
   renderer.setAnimationLoop(() => {
     const now = performance.now();
-    let frameDt = (now - last) / 1000;
+    // Wall clock between presented frames: this is what the player feels, and
+    // it accounts for GPU back-pressure that a CPU-side timer cannot see.
+    const rawMs = now - last;
+    let frameDt = rawMs / 1000;
     last = now;
     frameDt = Math.min(frameDt, 0.25);
     acc += frameDt;
-    while (acc >= SIM_DT) {
+    let steps = 0;
+    while (acc >= SIM_DT && steps < MAX_SUBSTEPS) {
       simTick(SIM_DT);
       acc -= SIM_DT;
+      steps++;
     }
+    if (acc > SIM_DT) acc = 0; // behind and out of budget: drop the debt
     frameUpdate(frameDt);
+    // Shadow maps are the most expensive thing in the frame that nobody needs
+    // at 60 Hz — a floodlight shadow moving at 30 Hz is indistinguishable.
+    if (perf.shadowDue(frameDt)) renderer.shadowMap.needsUpdate = true;
     render();
+    perf.frame(rawMs);
   });
 }

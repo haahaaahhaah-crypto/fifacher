@@ -251,9 +251,13 @@ export function createMatch(ctx, { ball, teams, pitch }) {
     // Close in, the keeper's body blocks a low corner however hard it is hit,
     // so the cheat lifts it over him instead and keeps the angle sane.
     const closeIn = cheat && Math.abs(gx - ball.pos.x) < 13;
+    // Imported XFC 27 players carry a finishing weight (0..1 off their
+    // shooting attribute). It buys a wider target and a harder strike — never
+    // a guarantee: only the Acher exhibition supers get the cheat.
+    const finish = p.finish === undefined ? 0.5 : p.finish;
     const aimZ = cheat
       ? (rng() < 0.5 ? -1 : 1) * (closeIn ? 1.9 + rng() * 0.7 : 2.9 + rng() * 0.45)
-      : (rng() * 2 - 1) * 2.7;
+      : (rng() * 2 - 1) * 2.7 * (0.82 + finish * 0.36);
     // Aim LOW for the cheat. Drag stretches the real flight time beyond the
     // flat solve below, so the ball always lands under where it was aimed; a
     // low target keeps it inside the frame even when that error is largest,
@@ -267,7 +271,7 @@ export function createMatch(ctx, { ball, teams, pitch }) {
     // ball is past the keeper before he can get down. Ball clamps at 46 m/s.
     const speed = cheat
       ? clamp(33 + flat * 0.16, 33, 44)
-      : clamp(21 + flat * 0.28 + rng() * 3, 22, 30);
+      : clamp(20 + flat * 0.28 + rng() * 3 + finish * 3.5, 22, 31);
     const t = flat / speed;
     // 0.8 under-compensates gravity on purpose for normal shots (it keeps them
     // dipping). The cheat over-compensates instead, to cancel the extra fall
@@ -279,8 +283,12 @@ export function createMatch(ctx, { ball, teams, pitch }) {
     TMP.set((dx / flat) * speed, vy, (dz / flat) * speed);
     const curl = (rng() - 0.5) * 9;
     const gk = squads[other(p.team)].gk;
+    // A good keeper makes the routine save more often; the exhibition XI has
+    // rating 0, which the || 70 fallback keeps at the original behaviour.
+    const gkSkill = ((gk.rating || 70) - 70) * 0.004;
     const saveP = clamp(
-      0.52 + (flat - 12) * 0.022 - (Math.abs(aimZ) / 3.6) * 0.32 - (aimY > 1.6 ? 0.12 : 0),
+      0.52 + (flat - 12) * 0.022 - (Math.abs(aimZ) / 3.6) * 0.32 - (aimY > 1.6 ? 0.12 : 0)
+      - (finish - 0.5) * 0.18 + gkSkill,
       0.15, 0.85);
     const willSave = cheat ? false : rng() < saveP;
     const side = p.team;

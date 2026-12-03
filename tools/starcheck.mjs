@@ -2,15 +2,15 @@
 //   - both stars run at ~2x everyone else
 //   - a star's shot is NEVER saved (no 'save' event ever names one as shooter)
 //   - stars are involved and score
-import puppeteer from 'puppeteer-core';
-const b = await puppeteer.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true,args:['--enable-unsafe-swiftshader']});
+import { launch, NAV_TIMEOUT } from './browser.mjs';
+const b = await launch({headless:true,args:['--enable-unsafe-swiftshader']});
 const page = await b.newPage();
 const errs=[]; page.on('pageerror',e=>errs.push(String(e)));
 const seeds = process.argv.slice(2).length ? process.argv.slice(2) : ['7','21','99'];
 const all=[];
 for (const seed of seeds) {
-  await page.goto(`http://localhost:8017/index.html?cam=broadcast&t=0.5&seed=${seed}`,{waitUntil:'networkidle0',timeout:60000});
-  await page.waitForFunction('window.__SHOT_READY === true',{timeout:60000});
+  await page.goto(`http://localhost:8017/index.html?cam=broadcast&t=0.5&seed=${seed}`,{waitUntil:'networkidle0',timeout: NAV_TIMEOUT});
+  await page.waitForFunction('window.__SHOT_READY === true',{timeout: NAV_TIMEOUT});
   all.push(await page.evaluate((secs)=>{
     const {match, ball, teams} = window.__APP;
     const DT=1/120;

@@ -959,7 +959,12 @@ export function createCrowd(ctx) {
 
   // The front rows of every stand get real geometry — billboards do not
   // survive at 15 m. Everything behind them stays on the sprite field.
-  const ROWS_3D = low ? 3 : 6;
+  // Front rows get real 3D spectators (168 tris each) instead of a billboard.
+  // Six rows is ~3.7k of them — 630k triangles, the single biggest vertex load
+  // in the scene — so the tier decides how deep that band goes. Everything
+  // behind it is a 10-tri quad, which is what a stand reads as anyway from the
+  // broadcast camera.
+  const ROWS_3D = ctx.perf ? ctx.perf.settings().rows3D : (low ? 3 : 6);
   const is3D = (tierIdx, row) => tierIdx === 0 && row < ROWS_3D;
 
   // ---- counting pass (deterministic — no rng consumed here) ----------------

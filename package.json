@@ -1,14 +1,21 @@
 {
   "name": "fifacher",
-  "version": "1.0.0",
-  "description": "Broadcast-quality football game in Three.js",
+  "version": "1.1.0",
+  "description": "Broadcast-quality football game in Three.js — XFC 27 clubs, adaptive quality",
   "type": "module",
   "scripts": {
-    "serve": "python3 -m http.server 8017",
-    "shot": "node tools/shot.js"
+    "serve": "python3 -m http.server 8017 --bind 0.0.0.0",
+    "shot": "node tools/shot.js",
+    "check": "node tools/clubcheck.mjs && node tools/perfcheck.mjs",
+    "sim": "node tools/simcheck.js 180 7",
+    "perf": "node tools/perf.js",
+    "import:xfc27": "node tools/xfc27-import.mjs"
   },
   "dependencies": {
-    "puppeteer-core": "^22.15.0",
     "three": "^0.166.1"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^22.15.0",
+    "@sparticuz/chromium": "^133.0.0"
   }
 }

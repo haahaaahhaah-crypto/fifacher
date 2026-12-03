@@ -109,6 +109,28 @@ export const VENUE = {
   matchday: 'Matchday 34',
 };
 
+/**
+ * Swap the fixture in place, before any factory runs.
+ *
+ * TEAMS and VENUE are read by the HUD, the kits, the crests, the stadium
+ * fascia and the commentary, all of which import the same object — so mutating
+ * it once at startup re-skins the whole broadcast without any of them knowing
+ * where the clubs came from. `fixture` is what src/club.js resolves from the
+ * XFC 27 database; passing null leaves the hand-authored Ligue Fable derby.
+ */
+export function applyFixture(fixture) {
+  if (!fixture) return null;
+  Object.assign(TEAMS.home, fixture.home);
+  Object.assign(TEAMS.away, fixture.away);
+  const stadium = fixture.home.stadium || VENUE.name;
+  VENUE.name = stadium;
+  VENUE.short = stadium.replace(/\s+Home Ground$/i, '');
+  VENUE.city = fixture.home.country || '';
+  VENUE.competition = (fixture.league && fixture.league.name) || VENUE.competition;
+  VENUE.matchday = fixture.lang === 'pt-BR' ? 'Rodada 12' : 'Matchday 12';
+  return fixture;
+}
+
 // The Acher family XI — all eleven, goalkeeper included.
 // `shout` overrides the name the hype voice yells; defaults to `first`.
 //

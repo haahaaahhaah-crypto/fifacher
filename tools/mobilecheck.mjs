@@ -1,7 +1,7 @@
 // Emulates a phone (coarse pointer, touch, 3x DPR, landscape) and verifies the
 // mobile path: touch controls mount, quality drops, the scene renders clean.
-import puppeteer from 'puppeteer-core';
-const b = await puppeteer.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+import { launch } from './browser.mjs';
+const b = await launch({
   headless:true, args:['--enable-unsafe-swiftshader','--mute-audio']});
 const page = await b.newPage();
 const errs=[]; page.on('pageerror',e=>errs.push(String(e)));

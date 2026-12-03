@@ -1,13 +1,14 @@
 // Gameplay sanity check: run the sim headlessly and report match statistics.
 // usage: node tools/simcheck.js [seconds] [seed]
-import puppeteer from 'puppeteer-core';
+import { launch, NAV_TIMEOUT } from './browser.mjs';
 
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const secs = parseFloat(process.argv[2] || '180');
 const seed = process.argv[3] || '7';
+// Optional extra query, e.g. "home=acher-family&away=acher-family".
+const extra = process.argv[4] ? '&' + process.argv[4] : '';
 
-const browser = await puppeteer.launch({
-  executablePath: CHROME,
+const browser = await launch({
+  
   headless: true,
   args: ['--enable-unsafe-swiftshader', '--mute-audio', '--window-size=800,600'],
 });
@@ -18,10 +19,10 @@ try {
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 
-  await page.goto(`http://localhost:8017/index.html?cam=broadcast&t=0.5&seed=${seed}`, {
-    waitUntil: 'networkidle0', timeout: 60000,
+  await page.goto(`http://localhost:8017/index.html?cam=broadcast&t=0.5&seed=${seed}${extra}`, {
+    waitUntil: 'networkidle0', timeout: NAV_TIMEOUT,
   });
-  await page.waitForFunction('window.__SHOT_READY === true', { timeout: 60000 });
+  await page.waitForFunction('window.__SHOT_READY === true', { timeout: NAV_TIMEOUT });
 
   const report = await page.evaluate((secs) => {
     const { match, ball, teams } = window.__APP;

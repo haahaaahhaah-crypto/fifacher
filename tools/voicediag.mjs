@@ -1,7 +1,7 @@
 // End-to-end in a real browser. Reports which voices were chosen, which
 // utterances actually STARTED (not merely queued), and any blacklisted duds.
-import puppeteer from 'puppeteer-core';
-const b = await puppeteer.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:false,args:['--use-angle=metal']});
+import { launch, NAV_TIMEOUT } from './browser.mjs';
+const b = await launch({headless:false,args:['--use-angle=metal']});
 const page = await b.newPage();
 await page.setViewport({width:1280,height:720});
 await page.evaluateOnNewDocument(() => {
@@ -16,7 +16,7 @@ await page.evaluateOnNewDocument(() => {
     return orig(u);
   };
 });
-await page.goto('http://localhost:8017/index.html?live=1',{waitUntil:'networkidle0',timeout:60000});
+await page.goto('http://localhost:8017/index.html?live=1',{waitUntil:'networkidle0',timeout: NAV_TIMEOUT});
 await new Promise(r=>setTimeout(r,2000));
 await page.mouse.click(640,400);
 for (let i=0;i<110;i++) await new Promise(r=>setTimeout(r,1000));

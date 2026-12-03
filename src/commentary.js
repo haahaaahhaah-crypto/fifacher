@@ -1,7 +1,8 @@
 import { ACHERS } from './util.js';
+import { makeLines } from './lines.js';
 
-// Spoken commentary for the Acher family, using the browser's own speech
-// synthesiser — the only way to get a real voice without shipping an audio file.
+// Spoken commentary, using the browser's own speech synthesiser — the only way
+// to get a real voice without shipping an audio file.
 //
 // Three browser realities shape this module:
 //  1. Autoplay policy: speech is refused until the user has interacted with the
@@ -11,127 +12,41 @@ import { ACHERS } from './util.js';
 //     with a silent utterance inside the gesture handler, which is what some
 //     mobile builds need before they will speak at all.
 //  2. Voice lists load asynchronously (and are empty on the first call in
-//     Chrome), so the French voice is resolved lazily, and assigning a bad one
-//     must never take the line down with it.
+//     Chrome), so the voice is resolved lazily, and assigning a bad one must
+//     never take the line down with it.
 //  3. Speech can be silently unavailable (muted device, no installed voice,
 //     locked-down browser). A subtitle is therefore always drawn, so the
 //     commentary is visible even when it is inaudible.
 //
-// It announces EVERY Acher, not just the two supers: with 11 players on the
-// side, gating it on the supers meant a line fired only when one of two
-// specific players happened to be selected, which reads as "the sound is
+// It announces EVERY player on the controlled side, not just the stars: with
+// eleven on the pitch, gating it on two names meant a line fired only when one
+// of two specific players happened to be selected, which reads as "the sound is
 // broken".
+//
+// The roster and the language are injected. The Acher family exhibition keeps
+// its French booth and its personal lines; an imported XFC 27 fixture brings
+// its own names, and a Brazilian club brings a Brazilian booth (src/lines.js).
 
-// "But" must be spelled correctly or the synthesiser reads it as a nonsense
-// word. The drama comes from repetition and prosody, not from stretched vowels.
-const BUT = 'But ! But ! Buuut !';
-
-const GRAND = [
-  'Mais quel joueur, c’est absolument phénoménal !',
-  'Une technique venue d’une autre planète, mesdames et messieurs !',
-  'Il est intouchable, IN-TOU-CHABLE ce soir !',
-  'Le meilleur joueur de tous les temps, et je pèse mes mots !',
-  'Quelle classe ! Quelle élégance ! C’est du grand art !',
-  'Personne, absolument personne ne peut l’arrêter !',
-  'Un génie ! Un monstre ! Un extraterrestre du ballon rond !',
-  'Extraordinaire ! In-cro-yable ! Je n’ai jamais vu ça !',
-  'Une vitesse absolument hallucinante, il vole littéralement !',
-  'Il est dans un autre monde, dans une autre galaxie !',
-  'Arrêtez tout, regardez ce joueur !',
-  'C’est indécent ! C’est presque de la triche !',
-];
-
-const FAMILY = [
-  'Quelle superbe joueuse !',
-  'Toujours au bon endroit.',
-  'Un sang-froid remarquable.',
-  'La famille Acher au complet ce soir !',
-  'Quelle vision du jeu !',
-  'Un travail de l’ombre exemplaire.',
-  'Elle ne lâche rien.',
-  'Encore un Acher, évidemment !',
-  'Quelle générosité dans l’effort !',
-  'Le public apprécie.',
-];
-
-// A couple of personal lines each, so nobody sounds interchangeable.
-const OWN = {
-  10: ['LE MAGICIEN DE DRAGUIGNAN !', 'La foudre en personne, mesdames et messieurs !',
-       'Il a le feu aux crampons, c’est un incendie !'],
-  7: ['L’ARCHITECTE ! Le cerveau ! Le patron !',
-      'Il voit le football trois secondes avant tout le monde !',
-      'Un ordinateur dans la tête et de la soie dans les pieds !'],
-  9: ['Quel sens du but !', 'Toujours dans les bons coups !'],
-  2: ['Une défenseure impeccable.', 'Elle verrouille son couloir.'],
-  3: ['Quelle vitesse sur le côté !', 'Impossible à déborder.'],
-  4: ['Le patron de la défense.', 'Solide comme un roc.'],
-  5: ['L’expérience à l’état pur.', 'Elle lit le jeu avant tout le monde.'],
-  6: ['Quel volume de jeu !', 'Il est partout sur le terrain.'],
-  8: ['Quelle qualité de passe !', 'Elle oriente le jeu à merveille.'],
-  11: ['Quel dribble !', 'Elle fait la différence sur son aile.'],
-};
-
-const GOAL_GRAND = [
-  BUT + ' Évidemment, c’est lui, qui d’autre !',
-  BUT + ' Encore un chef-d’œuvre, rangez vos cahiers !',
-  BUT + ' Imparable ! Le gardien peut aller se rhabiller !',
-  BUT + ' Quelle frappe ! Le filet a failli céder !',
-  BUT + ' Il ne rate JAMAIS ! Ja-mais !',
-  BUT + ' Raoul Brulat est debout, tout Draguignan tremble !',
-];
-const GOAL_FAMILY = [
-  BUT + ' Quelle joie dans les tribunes !',
-  BUT + ' Et ça fait mouche, magnifique !',
-  BUT + ' Superbe réalisation, quelle finition !',
-  BUT + ' Le stade explose de joie !',
-];
-
-const DUO_LINE = 'Les frères Acher, quelle famille ! Deux dans la même équipe, c’est illégal !';
-
-// Lines about the MATCH rather than a player, so the commentary has something
-// to say between selections. Keyed to things the sim actually emits or that we
-// can detect from state, never fired at random.
-const AMBIENT = {
-  turnover: [
-    'Oh là là, quelle perte de balle !',
-    'Manque de concentration total, c’est impardonnable à ce niveau !',
-    'Mais qu’est-ce qu’il fait ! C’est catastrophique !',
-    'Ballon rendu bêtement, le banc ne va pas apprécier !',
-    'Alors ça, c’est du grand n’importe quoi !',
-    'Cadeau ! Un cadeau à l’adversaire !',
-  ],
-  out: [
-    'Ça sort ! Un manque de précision flagrant.',
-    'En touche… c’était pourtant simple !',
-    'Le ballon file en dehors du terrain, quel gâchis.',
-  ],
-  save: [
-    'QUEL ARRÊT ! Le gardien sort le grand jeu !',
-    'Arrêt réflexe absolument monumental !',
-    'Il détourne ! Le stade retient son souffle !',
-  ],
-  crowd: [
-    'L’ambiance en Dracénie est tout simplement incroyable ce soir !',
-    'Écoutez ce public ! Raoul Brulat est en fusion !',
-    'Quelle atmosphère ! On ne s’entend plus parler dans ce stade !',
-    'Les tribunes poussent, elles portent cette équipe !',
-    'Frissons dans tout le stade, mesdames et messieurs !',
-    'La Dracénie est debout, c’est magnifique à voir !',
-    'Quelle soirée à Draguignan ! Le Stade Raoul Brulat est plein à craquer !',
-  ],
-  kickoff: [
-    'C’est parti ! Le coup d’envoi est donné au Stade Raoul Brulat !',
-    'Et c’est reparti pour un festival !',
-  ],
-  dominance: [
-    'C’est un récital ! Draguignan déroule complètement !',
-    'On assiste à une démonstration, une véritable démonstration !',
-    'Le score est déjà sévère, et ça continue !',
-  ],
-};
-
-export function createCommentary({ match, rng }) {
+export function createCommentary({ match, rng, roster, lang, venue, exhibition }) {
   const synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
+  // Roster records: { number, spoken, first, shout, superStar, role }.
+  // Default is the Acher XI so the module still works standalone.
+  const asRecords = (list) => (list || []).map((r) => ({
+    number: r.number !== undefined ? r.number : r.n,
+    spoken: r.spoken || r.first || r.name,
+    first: r.first || r.firstName || r.name,
+    shout: r.shout || r.first || r.name,
+    superStar: !!r.superStar,
+    role: r.role || 'MF',
+  }));
+  const homeList = asRecords((roster && roster.home) || ACHERS);
+  const awayList = asRecords((roster && roster.away) || []);
+  const L = makeLines(lang || 'fr-FR', {
+    exhibition: exhibition !== undefined ? exhibition : !(roster && roster.home),
+    venue: (venue && venue.short) || 'le stade',
+    team: (venue && venue.team) || 'l’équipe',
+  });
+  const LANG = L.lang;
   const state = { enabled: !!synth, muted: false, unlocked: false, lastError: null };
 
   let capture = false;
@@ -188,8 +103,20 @@ export function createCommentary({ match, rng }) {
   // "Daniel (French (France))" — a voice Chrome lists but which never produces
   // audio. That is the whole reason the supers were silent while the family
   // (on a different voice) spoke fine.
-  const MAIN_ORDER = ['Thomas', 'Jacques', 'Nicolas', 'Henri', 'Paul', 'Eddy'];
-  const HYPE_ORDER = ['Marie', 'Amélie', 'Amelie', 'Audrey', 'Chantal', 'Virginie', 'Flo'];
+  const ORDERS = {
+    'fr-FR': {
+      main: ['Thomas', 'Jacques', 'Nicolas', 'Henri', 'Paul', 'Eddy'],
+      hype: ['Marie', 'Amélie', 'Amelie', 'Audrey', 'Chantal', 'Virginie', 'Flo'],
+    },
+    'pt-BR': {
+      main: ['Luciana', 'Felipe', 'Antônio', 'Antonio', 'Thalita', 'Rafael', 'Daniel'],
+      hype: ['Camila', 'Vitória', 'Vitoria', 'Letícia', 'Leticia', 'Brenda', 'Fernanda', 'Mariana'],
+    },
+  };
+  const MAIN_ORDER = (ORDERS[LANG] || ORDERS['fr-FR']).main;
+  const HYPE_ORDER = (ORDERS[LANG] || ORDERS['fr-FR']).hype;
+  const LANG_RE = /^pt/i.test(LANG) ? /^pt[-_]/i : /^fr[-_]/i;
+  const REGION_RE = /^pt/i.test(LANG) ? /^pt[-_]BR/i : /^fr[-_]FR/i;
 
   // Voices that were selected but produced no audio. Populated at runtime by
   // the watchdog in say(), so a dud is only ever heard once — on any platform,
@@ -202,9 +129,12 @@ export function createCommentary({ match, rng }) {
     if (voices.resolved) return voices;
     const all = (synth && synth.getVoices()) || [];
     if (!all.length) return voices;                 // try again next line
-    const fr = all.filter((v) => /^fr[-_]/i.test(v.lang));
-    const frFR = fr.filter((v) => /^fr[-_]FR/i.test(v.lang));
-    const pool = (frFR.length ? frFR : fr).filter((v) => !badVoices.has(v.name));
+    const inLang = all.filter((v) => LANG_RE.test(v.lang));
+    const inRegion = inLang.filter((v) => REGION_RE.test(v.lang));
+    // No voice in the right language at all: fall back to the whole list rather
+    // than stay silent — a subtitle still carries the line either way.
+    const base = inRegion.length ? inRegion : (inLang.length ? inLang : all);
+    const pool = base.filter((v) => !badVoices.has(v.name));
     const clean = pool.filter((v) => !NOVELTY.test(v.name));
     const byOrder = (order, exclude) => {
       for (const want of order) {
@@ -236,7 +166,7 @@ export function createCommentary({ match, rng }) {
         const chosen = opts.forceDefaultVoice ? null : (opts.hype ? v.hype : v.main);
         if (chosen) u.voice = chosen;
       } catch (e) { /* lang wins */ }
-      u.lang = 'fr-FR';
+      u.lang = LANG;
       // Jitter: identical prosody on every line is most of what reads as
       // "robot". A few percent of variation costs nothing and helps a lot.
       const jitter = (rnd() - 0.5) * 0.06;
@@ -284,7 +214,7 @@ export function createCommentary({ match, rng }) {
     try {
       synth.resume();
       const warm = new SpeechSynthesisUtterance(' ');
-      warm.volume = 0; warm.lang = 'fr-FR';
+      warm.volume = 0; warm.lang = LANG;
       synth.speak(warm);
     } catch (e) { /* ignore */ }
   };
@@ -296,11 +226,12 @@ export function createCommentary({ match, rng }) {
       if (e.code !== 'KeyM') return;
       state.muted = !state.muted;
       if (state.muted && synth) { try { synth.cancel(); } catch (err) { /* ignore */ } }
-      subtitle('SON', state.muted ? 'coupé' : 'activé', 'touche M');
+      subtitle(L.SOUND.label, state.muted ? L.SOUND.off : L.SOUND.on, L.SOUND.key);
     });
   }
 
-  const byNumber = new Map(ACHERS.map((a) => [a.number, a]));
+  const byNumber = new Map(homeList.map((a) => [a.number, a]));
+  const awayByNumber = new Map(awayList.map((a) => [a.number, a]));
   // Latched per PLAYER, not as a boolean. A boolean stayed true while any Acher
   // was selected, so switching from one family member to the next never
   // re-armed and only the first one ever spoke — which is exactly why the
@@ -320,11 +251,12 @@ export function createCommentary({ match, rng }) {
   let ambientCd = 12;
   function ambient(kind, minGap = 9) {
     if (ambientCd > 0 || cooldown > 0 || pendingLine) return;
-    const pool = AMBIENT[kind];
+    const pool = L.AMBIENT[kind];
     if (!pool) return;
     const line = pick(pool);
     say(line, { rate: 1.06, pitch: 1.0 });
-    subtitle('RAOUL BRULAT', line, state.muted ? 'son coupé — touche M' : null);
+    subtitle((venue && venue.short ? venue.short : 'STADE').toUpperCase(), line,
+      state.muted ? L.SOUND.note : null);
     ambientCd = minGap + rnd() * 7;
     cooldown = Math.max(cooldown, 3.5);
   }
@@ -335,14 +267,14 @@ export function createCommentary({ match, rng }) {
     if (type === 'kickoff') { ambient('kickoff', 14); return; }
     if (type !== 'goal' || !data) return;
     const n = data.scorer ? data.scorer.number : data.number;
-    const rec = data.team === 'home' ? byNumber.get(n) : null;
+    const rec = data.team === 'away' ? awayByNumber.get(n) : byNumber.get(n);
     if (!rec) return;
     if (rec.superStar) {
-      const line = pick(GOAL_GRAND);
+      const line = pick(L.GOAL_GRAND);
       say(`${rec.spoken} ! ${line}`, { rate: 1.14, pitch: 1.06 });
       subtitle(rec.spoken, line);
     } else {
-      const line = pick(GOAL_FAMILY);
+      const line = pick(L.GOAL_FAMILY);
       const shout = rec.shout || rec.first;
       say(`${shout} ! ${line}`, { hype: true, rate: 1.3, pitch: 1.45 });
       subtitle(shout, line);
@@ -352,13 +284,14 @@ export function createCommentary({ match, rng }) {
   });
 
   return {
-    debug: () => ({ ...state, capture, cooldown, announcedFor, roster: ACHERS.length,
+    debug: () => ({ ...state, capture, cooldown, announcedFor, lang: LANG,
+      roster: homeList.length, awayRoster: awayList.length,
       voices: { main: voices.main && voices.main.name, hype: voices.hype && voices.hype.name } }),
     get muted() { return state.muted; },
     toggleMute() {
       state.muted = !state.muted;
       if (state.muted && synth) synth.cancel();
-      subtitle('SON', state.muted ? 'coupé' : 'activé', 'touche M');
+      subtitle(L.SOUND.label, state.muted ? L.SOUND.off : L.SOUND.on, L.SOUND.key);
     },
     update(dt) {
       now += dt;
@@ -382,7 +315,7 @@ export function createCommentary({ match, rng }) {
         // Supers are excluded: they already own the microphone. The spotlight
         // exists for the players the ball never reaches.
         let pickRec = null, oldest = -1;
-        for (const a of ACHERS) {
+        for (const a of homeList) {
           if (a.superStar) continue;
           const age = now - (lastHeard.get(a.number) || -999);
           if (age > oldest) { oldest = age; pickRec = a; }
@@ -391,7 +324,7 @@ export function createCommentary({ match, rng }) {
           lastHeard.set(pickRec.number, now);
           const shout = pickRec.shout || pickRec.first;
           say(`${shout} !`, { hype: true, rate: 1.28, pitch: 1.44 });
-          subtitle(shout, '!', state.muted ? 'son coupé — touche M' : null);
+          subtitle(shout, '!', state.muted ? L.SOUND.note : null);
           cooldown = Math.max(cooldown, 4);
         }
         spotlightCd = 15 + rnd() * 9;
@@ -412,19 +345,22 @@ export function createCommentary({ match, rng }) {
 
       const cur = match.controlledPlayer;
       const rec = cur ? byNumber.get(cur.number) : null;
-      // Only Achers on the home side; away shirts share these numbers.
-      const isAcher = !!(rec && cur.team === 'home');
-      if (!isAcher) { announcedFor = null; }
+      // Only the controlled side; away shirts share these numbers.
+      const isOurs = !!(rec && cur.team === 'home');
+      if (!isOurs) { announcedFor = null; }
       else if (announcedFor !== rec.number && cooldown <= 0 && state.unlocked && !capture) {
         announcedFor = rec.number;
         if (rec.superStar) {
           // Full commentator treatment: name plus a line.
           const swapped = lastNumber !== null && lastNumber !== rec.number;
           const prev = lastNumber != null ? byNumber.get(lastNumber) : null;
-          const own = OWN[rec.number];
+          // Personal lines are authored for the exhibition XI's numbers; an
+          // imported club gets positional praise instead, which is honest
+          // about a player we know only by role and rating.
+          const own = L.exhibition ? L.OWN[rec.number] : L.ROLE[rec.role];
           const line = (swapped && prev && prev.superStar && rnd() < 0.35)
-            ? DUO_LINE
-            : (own && rnd() < 0.5 ? pick(own) : pick(GRAND));
+            ? L.DUO
+            : (own && rnd() < 0.5 ? pick(own) : pick(L.GRAND));
           pendingLine = { t: 0.12, who: rec.spoken, line, hype: false };
           cooldown = 7 + rnd() * 4;
         } else {
@@ -444,10 +380,10 @@ export function createCommentary({ match, rng }) {
           if (p.hype) {
             // First name only, hurled: high and fast, second voice.
             say(`${p.who} !`, { hype: true, rate: 1.32, pitch: 1.5 });
-            subtitle(p.who, '!', state.muted ? 'son coupé — touche M' : null);
+            subtitle(p.who, '!', state.muted ? L.SOUND.note : null);
           } else {
             say(`${p.who} ! ${p.line}`, { rate: 1.04, pitch: 1.0 });
-            subtitle(p.who, p.line, state.muted ? 'son coupé — touche M' : null);
+            subtitle(p.who, p.line, state.muted ? L.SOUND.note : null);
           }
           pendingLine = null;
         }

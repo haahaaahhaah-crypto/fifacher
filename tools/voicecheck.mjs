@@ -1,8 +1,8 @@
 // Captures what the commentary module actually queues into speechSynthesis.
 // The star is teleported onto the ball so the game's own selection logic picks
 // him — assigning match.controlledPlayer directly gets overwritten by the sim.
-import puppeteer from 'puppeteer-core';
-const b = await puppeteer.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true,args:['--enable-unsafe-swiftshader']});
+import { launch, NAV_TIMEOUT } from './browser.mjs';
+const b = await launch({headless:true,args:['--enable-unsafe-swiftshader']});
 const page = await b.newPage();
 const errs=[]; page.on('pageerror',e=>errs.push(String(e)));
 await page.evaluateOnNewDocument(() => {
@@ -18,8 +18,8 @@ await page.evaluateOnNewDocument(() => {
     },
   });
 });
-await page.goto('http://localhost:8017/index.html?cam=broadcast&t=6&seed=7&live=1',{waitUntil:'networkidle0',timeout:60000});
-await page.waitForFunction('window.__SHOT_READY === true',{timeout:60000});
+await page.goto('http://localhost:8017/index.html?cam=broadcast&t=6&seed=7&live=1',{waitUntil:'networkidle0',timeout: NAV_TIMEOUT});
+await page.waitForFunction('window.__SHOT_READY === true',{timeout: NAV_TIMEOUT});
 await page.keyboard.press('KeyW');                      // gesture unlocks speech
 await new Promise(r=>setTimeout(r,200));
 const selected=[];

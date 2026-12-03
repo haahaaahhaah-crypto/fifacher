@@ -195,3 +195,51 @@ Anything you need that main doesn't pass — derive it from ctx or your own impo
 `node --check src/<file>.js` passes; exports match this contract EXACTLY; no console
 errors when integrated; visual quality at broadcast camera reads as televised football,
 not a tech demo. You will be reviewed by a hostile art director with screenshots.
+
+---
+
+## Additions (v1.1) — fixture data and the performance governor
+
+### `src/perf.js` — `export function createPerf({ renderer, params }) → perf`
+Created **before** any world factory, because build-time cost decisions read it:
+`ctx.perf.settings()` gives `{ dprCap, minScale, msaa, shadowCasters, shadowMap,
+shadowHz, dofTaps, smaa, bloomScale, rows3D, poseHz }`. `ctx.quality` remains the
+coarse `'high'|'low'` flag for older modules and tools.
+
+- `perf.attach({ postfx, lighting, onResize })` after the factories exist;
+  it sets `renderer.shadowMap.autoUpdate = false` and applies the tier.
+- `perf.frame(rawMs)` takes the **wall clock between presented frames**, not a
+  CPU-side timer — GPU back-pressure is invisible to the latter.
+- `perf.shadowDue(dt)` / `perf.poseDue(dt)` gate the shadow refresh and the
+  skeleton pose rate. Main sets `renderer.shadowMap.needsUpdate` from the first.
+- Modules expose live setters instead of rebuilding: `postfx.setQuality({ msaa,
+  dofTaps, smaa, bloomScale })`, and lighting's `spots` array is public so the
+  governor can resize maps and drop casters.
+- **Never** let the governor touch the simulation. `?t=` captures must stay
+  byte-identical at every tier.
+
+### `src/players.js` — step / pose split
+`player.step(dt)` is the 120 Hz half (locomotion, facing, gait phase — scalar
+maths only). `player.pose(dt)` is the display half (pose stack, world-matrix
+traversals, sole contact solve). `player.update(dt)` and `teams.update(dt)` still
+do both, for the tools. Anything that reads a player's **world** position or foot
+contacts must run at display rate or later; the simulation reads `player.pos`,
+which `step` owns.
+
+### `src/xfc27.js` (generated) + `src/club.js`
+The XFC 27 Football World Database, MIT, imported by `tools/xfc27-import.mjs`.
+Rows are arrays, not objects — 7500 rows of repeated keys is megabytes. `club.js`
+is **pure data**: no THREE, no DOM, so the picker and the headless checks share it.
+
+`applyFixture()` in `util.js` mutates `TEAMS`/`VENUE` **in place before any factory
+runs**; every module keeps importing the same objects. Do not cache team colours
+at module scope.
+
+Imported players never get `star: true`. The Acher cheats are gated on
+`!ctx.squads`, because imported clubs reuse the same shirt numbers and a database
+winger wearing 7 would otherwise inherit "every shot is a goal".
+
+### `src/teampick.js`
+A modal over the running match. It sets `body.modal-open`, which `input.js`
+checks so typing a club name does not also drive a winger. Choosing a fixture
+reloads with `?home=&away=` rather than tearing down 23 skinned meshes live.

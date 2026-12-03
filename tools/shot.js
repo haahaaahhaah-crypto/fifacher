@@ -1,21 +1,20 @@
 // Headless screenshot harness: node tools/shot.js <url> <out.png> [timeoutMs]
 // Drives system Chrome, waits for window.__SHOT_READY, captures 1920x1080,
 // and reports console/page errors as JSON on stdout.
-import puppeteer from 'puppeteer-core';
+import { launch, NAV_TIMEOUT } from './browser.mjs';
 
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const [url, out, timeoutArg] = process.argv.slice(2);
 if (!url || !out) {
   console.error('usage: node tools/shot.js <url> <out.png> [timeoutMs]');
   process.exit(2);
 }
-const timeout = parseInt(timeoutArg || '45000', 10);
+const timeout = parseInt(timeoutArg || String(NAV_TIMEOUT), 10);
 
 const errors = [];
 const warnings = [];
 
-const browser = await puppeteer.launch({
-  executablePath: CHROME,
+const browser = await launch({
+  
   headless: true,
   args: [
     '--hide-scrollbars',

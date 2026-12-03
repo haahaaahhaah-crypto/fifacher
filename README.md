@@ -1,11 +1,51 @@
 # FIFACHER
 
-A broadcast-presentation football game built in Three.js. Night match at the
-**Stade Raoul Brulat, Draguignan**: **Sporting Club Draguignan** (white/black)
-vs **Stade Saint-Aubinais** (red/black).
+A broadcast-presentation football game built in Three.js, now playing the
+**XFC 27 Football World Database**: **300 clubs, 25 leagues, 7500 fictional
+players**. The default fixture is **Bahia × Flamengo** under floodlights, with a
+Brazilian commentary booth; press **T** to pick any other pairing.
+
+The original **Ligue Fable** derby — Sporting Club Draguignan (the Acher family
+XI) vs Stade Saint-Aubinais — is still in the build as an exhibition, cheats and
+all. Choose **Família Acher** in the picker, or load `?home=acher-family`.
 
 > Crests are **original designs** in each club's colours, generated in code. The
-> clubs' real badges are their own property and are not reproduced here.
+> clubs' real badges are their own property and are not reproduced here. Every
+> player in the imported database is fictional; only the club names are real.
+
+## Clubs — the XFC 27 import
+
+`src/xfc27.js` is the Football World Database from
+[`haahaaahhaah-crypto/XFC27-`](https://github.com/haahaaahhaah-crypto/XFC27-)
+(MIT), imported verbatim by `node tools/xfc27-import.mjs`. It is a plain ES
+module — data as code, still no runtime fetch and no asset files.
+
+`src/club.js` turns a database row into a football team, entirely in code:
+
+- **Kit** from the club's two colours, with a **clash check**: if the two shirts
+  read too alike the away side switches to its secondary, then to a neutral
+  alternate. The test is hue-aware — Bahia blue and Flamengo red sit at nearly
+  the same brightness, and a purely photometric comparison sent Flamengo out in
+  white.
+- **Crest** drawn as a two-colour shield with a three-letter abbreviation.
+- **XI** picked by overall from the 25-man squad into the 4-3-3 slots
+  (GK, RB/CB/CB/LB, CDM/CM/CAM, RW/ST/LW) with classic shirt numbers. Two players
+  sharing a surname get an initial on the shirt.
+- **Attributes that matter**: pace sets top speed (0.89×–1.14×, bounded so no
+  database row outruns the ball physics), shooting widens the target and lowers
+  the keeper's save chance, and the keeper's own overall raises it. No imported
+  player gets the Acher guarantee — `?home=brazil-serie-a-bahia` plays out as a
+  real match, not a 9–0 formality.
+- **Commentary language** follows the fixture: a Brazilian club gets the
+  Brazilian booth (`src/lines.js`), everyone else keeps the French one. Override
+  with `?lang=pt-BR` / `?lang=fr-FR`.
+
+The venue tab, ad boards, crowd colours, crests and shirt names all follow the
+fixture automatically — `applyFixture()` in `util.js` mutates the shared `TEAMS`
+and `VENUE` objects before any factory runs.
+
+`node tools/clubcheck.mjs` validates all 300 clubs (legal XI, unique numbers,
+role counts, real colours) and 288 same-colour pairings for kit clashes.
 
 ### The Acher family XI
 
@@ -139,6 +179,10 @@ doubles as an attract mode.
 | Lofted through ball | `V` | `X` (top face button) |
 | Shoot | `Space` | `A` (right face button) |
 | Switch player | `Q` / `Tab` | `L` or `R` |
+| Choose teams | `T` | — |
+| Quality preset | `O` | — |
+| Hide/show the FPS chip | `P` | — |
+| Mute commentary | `M` | — |
 
 **Switch** picks the outfielder *nearest the ball*, excluding whoever is already
 selected — not a cycle through the squad, which would send you further from the
@@ -226,10 +270,72 @@ on the way down and slow on the way back.
 | `quality` | `high` `low` | Crowd count and texture sizes |
 | `live` | `1` | Keep animating after a `t=` warm-up instead of freezing |
 | `cicada` | seconds | Gap between cicada choruses (default 600; `0` disables) |
+| `home` / `away` | club id | Fixture, e.g. `brazil-serie-a-bahia`. `acher-family` restores the exhibition |
+| `q` | `ultra` `high` `medium` `low` | Pin a quality tier (disables the governor) |
+| `lang` | `pt-BR` `fr-FR` | Force a commentary booth |
+| `perf` | `0` | Hide the FPS/quality chip |
 
 `?t=` is what makes the screenshot tooling reproducible: it steps the fixed 120 Hz
 simulation forward, settles the camera damping, renders once and sets
 `window.__SHOT_READY`.
+
+## Performance
+
+The broadcast pipeline is expensive by design — HDR + MSAA scene buffer, bloom
+chain, depth-of-field gather, SMAA, three 3072² floodlight shadow maps. That is a
+comfortable 60 fps on a laptop GPU and a slideshow on a phone. `src/perf.js`
+spreads the cost over four tiers and closes the loop around the frame clock.
+
+| Tier | DPR cap | MSAA | Shadow maps | Shadow refresh | DoF taps | SMAA | Bloom | 3D crowd rows | Pose rate |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `ultra` | 2.0 | 4× | 3 × 3072² | 60 Hz | 12 | yes | full | 6 | every frame |
+| `high` (desktop default) | 1.5 | 2× | 2 × 1536² | 30 Hz | 8 | no | half | 4 | 60 Hz |
+| `medium` | 1.25 | off | 1 × 1024² | 24 Hz | 6 | no | half | 3 | 45 Hz |
+| `low` (mobile default) | 1.0 | off | 1 × 768² | 15 Hz | off | no | 0.35× | 2 | 30 Hz |
+
+Two levers, in this order:
+
+1. **Render scale** — fewer pixels, same effects. Quadratic saving, and at
+   broadcast distance a 0.8 scale is nearly invisible under the lens pass.
+2. **Tier** — only when scale has bottomed out.
+
+Upgrades are probationary: a setting that already missed budget becomes a
+ceiling and is never retried in the same session, which is what stops the
+controller oscillating between two levels for a whole match. A single enormous
+frame (tab switch, shader compile) is ignored; *sustained* slowness is not — a
+device stuck at 4 fps is exactly what the governor exists for.
+
+The chip in the top-right shows live fps and the active tier. Click it (or press
+**O**) to cycle `auto → ultra → high → medium → low`; **P** hides it. Headless
+capture mode (`?t=` without `live=1`) hides it automatically.
+
+### What actually got cheaper
+
+Measured on the same scene, same seed, same camera (`tools/` harness, software
+rasteriser so the ratios are honest even though the absolute fps is not):
+
+| | before | after (`high`) |
+| --- | --- | --- |
+| Simulation tick @120 Hz | 0.653 ms | **0.166 ms** |
+| Draw calls / frame | 199 | **112** |
+| Triangles / frame | 2,095,220 | **1,040,008** |
+| Shadow texels / frame | 28.3 M | **4.7 M** |
+
+Three changes carry most of that:
+
+- **Animation is decoupled from the simulation.** `player.step(dt)` runs at
+  120 Hz (locomotion, facing, gait phase); `player.pose(dt)` — the pose stack,
+  two forced world-matrix traversals of a 19-bone skeleton and the sole contact
+  solve — runs once per rendered frame. Posing 22 skeletons 120 times a second
+  was the largest CPU item in the frame for work no monitor could display.
+  `teams.update()` still does both, so the headless tools are unchanged.
+- **Shadow maps refresh on the governor's clock**, not every frame. A floodlight
+  shadow moving at 30 Hz is indistinguishable from one at 60.
+- **Catch-up is capped at five substeps.** A late frame used to buy itself up to
+  30 substeps of AI and locomotion, which is how one hitch became a freeze.
+
+`node tools/perfcheck.mjs` drives the governor with synthetic frame times and
+asserts all of the above behaviour without a browser.
 
 ## Architecture
 
@@ -252,8 +358,13 @@ requestAnimationFrame rendering.
 | `postfx.js` | Bloom, grade, vignette, antialiasing |
 | `input.js` | Keyboard + gamepad, unified into game intents |
 | `touch.js` | Mobile thumbstick and action pad |
-| `commentary.js` | Spoken French commentary for players and match events |
+| `commentary.js` | Spoken commentary for players and match events, roster-driven |
+| `lines.js` | The two commentary booths (pt-BR / fr-FR) as string pools |
 | `audio.js` | Synthesised stadium atmosphere (Web Audio, no files) |
+| `perf.js` | Quality tiers + the adaptive frame-time governor |
+| `xfc27.js` | Imported club/league/player database (generated) |
+| `club.js` | Database row → kit, crest, XI, attributes (pure data) |
+| `teampick.js` | The team-picker modal and its HUD button |
 
 Stadium terraces and crowd seats are both derived from `STANDS`/`TIERS` and
 `forEachSeat()` in `util.js`, which is why spectators land exactly on the steps.
@@ -278,7 +389,17 @@ node tools/makeicons.mjs               # rasterise icon.svg to the PNG icon set
 node tools/voicediag.mjs               # real-browser check of the spoken commentary
 node tools/inputcheck.js               # asserts the keyboard drives the controlled player
 node tools/fakepad.mjs                 # injects a synthetic pad to verify button/stick mapping
+node tools/clubcheck.mjs               # all 300 imported clubs: legal XI, kits, clashes
+node tools/perfcheck.mjs               # quality governor: degrade, ceiling, outliers
+node tools/xfc27-import.mjs [dir]      # re-import the XFC 27 database
 ```
+
+Every tool resolves a browser through `tools/browser.mjs`: `CHROME_PATH`, the
+macOS bundle, `chromium`/`google-chrome` on PATH, or the self-contained
+`@sparticuz/chromium` build (`npm i` installs it as a dev dependency). The old
+hardcoded macOS path meant none of them ran anywhere else. `FIFACHER_TIMEOUT`
+raises the navigation budget — a software rasteriser needs a minute or more just
+to compile the scene's shaders.
 
 `perf.js` reports wall-clock frame time, so a backgrounded window shows a
 vsync-locked 30 or 60 fps regardless of load — tell them apart by the spread:

@@ -1,11 +1,11 @@
 // Measures the actual output level of the mix, so "caricatural" is not a guess.
 // Taps an AnalyserNode on the destination and reports RMS over time, with and
 // without the commentator speaking.
-import puppeteer from 'puppeteer-core';
-const b = await puppeteer.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:false,args:['--use-angle=metal']});
+import { launch, NAV_TIMEOUT } from './browser.mjs';
+const b = await launch({headless:false,args:['--use-angle=metal']});
 const page = await b.newPage();
 const errs=[]; page.on('pageerror',e=>errs.push(String(e)));
-await page.goto('http://localhost:8017/index.html?live=1&cicada=25',{waitUntil:'networkidle0',timeout:60000});
+await page.goto('http://localhost:8017/index.html?live=1&cicada=25',{waitUntil:'networkidle0',timeout: NAV_TIMEOUT});
 await new Promise(r=>setTimeout(r,1200));
 await page.mouse.click(640,400);
 await new Promise(r=>setTimeout(r,800));

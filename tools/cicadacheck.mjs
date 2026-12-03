@@ -1,10 +1,10 @@
 // Verifies the cicada chorus fires on its timer and takes over the bus.
-import puppeteer from 'puppeteer-core';
-const b = await puppeteer.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:false,args:['--use-angle=metal']});
+import { launch, NAV_TIMEOUT } from './browser.mjs';
+const b = await launch({headless:false,args:['--use-angle=metal']});
 const page = await b.newPage();
 const errs=[]; page.on('pageerror',e=>errs.push(String(e)));
 // 12-second cycle so the timer can be observed rather than waited out.
-await page.goto('http://localhost:8017/index.html?live=1&cicada=12',{waitUntil:'networkidle0',timeout:60000});
+await page.goto('http://localhost:8017/index.html?live=1&cicada=12',{waitUntil:'networkidle0',timeout: NAV_TIMEOUT});
 await new Promise(r=>setTimeout(r,1200));
 await page.mouse.click(640,400);
 const seen=[];

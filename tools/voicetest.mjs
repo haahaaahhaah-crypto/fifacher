@@ -1,10 +1,10 @@
 // Speaks a line with EVERY installed French voice, one at a time, with no
 // cancel() anywhere — cancel() immediately before speak() is itself a known way
 // to kill the new utterance, and it poisoned the first version of this test.
-import puppeteer from 'puppeteer-core';
-const b = await puppeteer.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:false,args:['--use-angle=metal']});
+import { launch, NAV_TIMEOUT } from './browser.mjs';
+const b = await launch({headless:false,args:['--use-angle=metal']});
 const page = await b.newPage();
-await page.goto('http://localhost:8017/index.html?live=1',{waitUntil:'networkidle0',timeout:60000});
+await page.goto('http://localhost:8017/index.html?live=1',{waitUntil:'networkidle0',timeout: NAV_TIMEOUT});
 await page.mouse.click(400,300);
 const r = await page.evaluate(async () => {
   const s = window.speechSynthesis;

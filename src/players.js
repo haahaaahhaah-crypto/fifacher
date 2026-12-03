@@ -2057,6 +2057,8 @@ function createPlayer(ctx, spec) {
   let tIdle = ctx.rng() * 20;
   const idleRate = 0.85 + ctx.rng() * 0.3;
   let action = null;
+  // Gait state handed from step() (sim rate) to pose() (display rate).
+  let animSpeed = 0, animRunK = 0, animMoveW = 0, animAf = 0;
   let lookYaw = 0, lookPitch = 0;
   const legLen = J.hip - J.ankle;
   const footWorld = [new THREE.Vector3(), new THREE.Vector3()];
@@ -2226,6 +2228,11 @@ function createPlayer(ctx, spec) {
     facing,
     maxSpeed: spec.maxSpeed,
     star: !!spec.star,          // match.js: this one never misses
+    rating: spec.rating || 0,   // imported overall, 0 for the exhibition XI
+    finish: spec.finish,        // 0..1 finishing weight, read by doShoot
+    spoken: spec.spoken,
+    firstName: spec.firstName,
+    shout: spec.shout,
 
     moveTo(targetV3, speed01) {
       target.set(targetV3.x, 0, targetV3.z);
@@ -2244,7 +2251,25 @@ function createPlayer(ctx, spec) {
     },
     actionBusy() { return !!action && action.t < action.dur; },
 
+    // Simulation and presentation run at different rates on purpose.
+    //
+    // `step` is the 120 Hz half: locomotion, facing, gait phase. Cheap scalar
+    // maths, and it must stay at sim rate or the ball and the feet disagree.
+    //
+    // `pose` is the display half: the pose stack, two forced world-matrix
+    // traversals of a 19-bone skeleton and the sole contact solve. Running that
+    // 120 times a second per player was the largest CPU item in the frame for
+    // work nobody can see — a monitor shows at most one of every two poses.
+    // main.js calls step() from simTick and pose() once per rendered frame.
+    //
+    // `update` keeps doing both, so the headless tools and any caller that just
+    // wants "advance this player" behave exactly as before.
     update(dt) {
+      player.step(dt);
+      player.pose(dt);
+    },
+
+    step(dt) {
       if (!(dt > 0)) return;
       // ---- action clock ----
       if (action) {
@@ -2313,6 +2338,13 @@ function createPlayer(ctx, spec) {
       if (moveW > 0.001) phase += TAU * (speed / (2 * stepLen)) * dt;
       tIdle += dt * idleRate;
 
+      // Hand the gait state to the pose half.
+      animSpeed = speed; animRunK = runK; animMoveW = moveW; animAf = af;
+    },
+
+    pose(dt) {
+      if (!(dt > 0)) return;
+      const speed = animSpeed, runK = animRunK, moveW = animMoveW, af = animAf;
       // ---- pose stack ----
       resetPose();
       computeLocomotionPose(speed, runK, moveW, af);
@@ -2399,6 +2431,8 @@ const hexRGB = (hex) => {
 function castSpec(ctx, teamKey, sq, idx, xSign) {
   const rng = ctx.rng;
   const isRef = teamKey === null;
+  // The referee is cast with no squad row at all.
+  const row = sq || {};
   const isGK = !isRef && sq.role === 'GK';
   const role = isRef ? 'REF' : sq.role;
   let height = 1.80, maxSpeed = 8.0;
@@ -2409,12 +2443,15 @@ function castSpec(ctx, teamKey, sq, idx, xSign) {
   else { height = 1.78; maxSpeed = 7.2; }
   // The Acher family. Every rng draw below happens unconditionally so that
   // flagging one never shifts any other player's appearance.
-  const acher = isRef ? null : acherFor(teamKey, sq.n);
+  // The family cheats belong to the exhibition XI only. An imported club
+  // happens to use the same shirt numbers, so without this gate a random
+  // database winger wearing 7 would inherit "every shot is a goal".
+  const acher = (isRef || ctx.squads) ? null : acherFor(teamKey, sq.n);
   const isStar = !!(acher && acher.superStar);   // full cheat, match.js reads it
-  if (acher) maxSpeed *= acher.speedMult;
+  maxSpeed *= acher ? acher.speedMult : (row.speedMult || 1);
   const skin = SKIN_TONES[Math.floor(rng() * SKIN_TONES.length)];
   const rolledHair = HAIR_COLORS[Math.floor(rng() * HAIR_COLORS.length)];
-  const hair = acher && acher.hair ? acher.hair : rolledHair;
+  const hair = (acher && acher.hair) || row.hair || rolledHair;
   // Baldness is CAST, not rolled: with a shared rng a lucky streak used to put
   // seven shaved heads on the pitch. Exactly two men are bald.
   const bald = !isRef && ((teamKey === 'home' && idx === 3) || (teamKey === 'away' && idx === 7));
@@ -2445,6 +2482,12 @@ function castSpec(ctx, teamKey, sq, idx, xSign) {
     name: isRef ? 'GUILLOU' : sq.name,
     displayName: isRef ? 'GUILLOU' : sq.name,
     star: isStar,
+    // Imported-club attributes; the exhibition XI leaves them at the defaults.
+    rating: row.overall || 0,
+    finish: row.finish !== undefined ? row.finish : 0.5,
+    spoken: row.spoken || (acher && acher.spoken) || (isRef ? 'GUILLOU' : row.name),
+    firstName: row.first || (acher && acher.first) || (isRef ? 'GUILLOU' : row.name),
+    shout: row.shout || (acher && acher.shout) || (isRef ? 'GUILLOU' : row.name),
     role,
     height: clamp(height, 1.72, 1.93),
     build: 0.96 + rng() * 0.13,
@@ -2515,13 +2558,16 @@ function makeContactPatches(ctx, count) {
 }
 
 export function createTeams(ctx) {
+  // ctx.squads is an imported XFC 27 fixture (src/club.js). Without it the
+  // hand-authored Ligue Fable derby below is used, Acher cheats and all.
+  const SQ = ctx.squads || { home: HOME_SQUAD, away: AWAY_SQUAD };
   const home = [];
   const away = [];
   for (let i = 0; i < 11; i++) {
-    home.push(createPlayer(ctx, castSpec(ctx, 'home', HOME_SQUAD[i], i, 1)));
+    home.push(createPlayer(ctx, castSpec(ctx, 'home', SQ.home[i], i, 1)));
   }
   for (let i = 0; i < 11; i++) {
-    away.push(createPlayer(ctx, castSpec(ctx, 'away', AWAY_SQUAD[i], i, -1)));
+    away.push(createPlayer(ctx, castSpec(ctx, 'away', SQ.away[i], i, -1)));
   }
   const referee = createPlayer(ctx, castSpec(ctx, null, null, 0, 1));
   const players = [...home, ...away, referee];
@@ -2556,8 +2602,18 @@ export function createTeams(ctx) {
     home,
     away,
     referee,
+    /** Both halves at once — the simple path used by the headless tools. */
     update(dt) {
       for (let i = 0; i < players.length; i++) players[i].update(dt);
+      updatePatches();
+    },
+    /** 120 Hz: locomotion only, no skeleton work. */
+    step(dt) {
+      for (let i = 0; i < players.length; i++) players[i].step(dt);
+    },
+    /** Display rate: skeletons, ground lock, contact patches. */
+    pose(dt) {
+      for (let i = 0; i < players.length; i++) players[i].pose(dt);
       updatePatches();
     },
   };

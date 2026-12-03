@@ -354,6 +354,13 @@ function makeLensShader(taps) {
 export function createPostFX(ctx, { camera }) {
   const { renderer, scene, quality } = ctx;
   const low = quality === 'low';
+  // The perf governor owns the cost knobs when it is present; the legacy
+  // `quality` flag remains the fallback for the headless tools.
+  const S = ctx.perf ? ctx.perf.settings() : null;
+  let msaa = S ? S.msaa : (low ? 2 : 4);
+  let dofTaps = S ? S.dofTaps : (low ? 6 : 12);
+  let bloomScale = S ? S.bloomScale : 1;
+  let wantSmaa = S ? S.smaa : !low;
 
   const size = renderer.getSize(new THREE.Vector2());
   const pixelRatio = renderer.getPixelRatio();
@@ -365,7 +372,7 @@ export function createPostFX(ctx, { camera }) {
   // geometric edges, and the depth attachment resolves with them.
   const sceneTarget = new THREE.WebGLRenderTarget(pw, ph, {
     type: THREE.HalfFloatType,
-    samples: low ? 2 : 4,
+    samples: msaa,
     stencilBuffer: false,
   });
   sceneTarget.texture.name = 'PostFX.scene';
@@ -404,10 +411,14 @@ export function createPostFX(ctx, { camera }) {
   composer.addPass(bloomPass);
 
   // --- 3. Lens (DOF + haze) + broadcast grade --------------------------------
-  const lensShader = makeLensShader(low ? 6 : 12);
+  // DOF_TAPS is a compile-time loop bound, so it can never be 0 — "off" is
+  // uDof = 0, which collapses the circle of confusion and skips the gather.
+  const lensShader = makeLensShader(Math.max(1, dofTaps));
   const gradePass = new ShaderPass(lensShader);
   const gu = gradePass.uniforms;
+  const baseDof = gu.uDof.value;
   gu.tDepth.value = sceneTarget.depthTexture;
+  if (dofTaps <= 0) gu.uDof.value = 0;
   if (low) {
     gu.uGrain.value = 0.005;
     gu.uMaxRadius.value = 2.6;
@@ -418,11 +429,11 @@ export function createPostFX(ctx, { camera }) {
   // MSAA has already cleaned geometric edges; SMAA mops up shader/specular
   // aliasing. Its lookup textures decode async from embedded data URIs — for
   // the first frame or two MSAA alone carries the image, which is fine.
-  let smaaPass = null;
-  if (!low) {
-    smaaPass = new SMAAPass(pw, ph);
-    composer.addPass(smaaPass);
-  }
+  // Built once even when the tier starts with it disabled: constructing it
+  // later would decode its lookup textures mid-match and hitch a frame.
+  const smaaPass = new SMAAPass(pw, ph);
+  smaaPass.enabled = wantSmaa;
+  composer.addPass(smaaPass);
 
   // --- 5. Output (must be last on r166) --------------------------------------
   // Applies renderer.toneMapping (ACES, exposure 1.1) + sRGB encode exactly
@@ -470,12 +481,48 @@ export function createPostFX(ctx, { camera }) {
     composer.setSize(w, h); // cascades device-pixel sizes to every pass + RTs
     const dw = Math.max(1, Math.floor(w * pr));
     const dh = Math.max(1, Math.floor(h * pr));
+    // Bloom is a wide, low-frequency halo: its whole mip chain can live at a
+    // fraction of the frame and composite back over the full-res image with no
+    // visible difference, for a fraction of the fill.
+    bloomPass.setSize(Math.max(1, Math.round(dw * bloomScale)),
+                      Math.max(1, Math.round(dh * bloomScale)));
     gu.uTexel.value.set(1 / dw, 1 / dh);
     gu.uPixelScale.value = dh / 1080;
     syncCamera();
   }
 
+  /**
+   * Live cost knobs, driven by src/perf.js. Every branch is a no-op when the
+   * value is unchanged, so calling this per tier change never rebuilds a
+   * target or recompiles a shader that is already correct.
+   */
+  function setQuality({ msaa: m, dofTaps: d, smaa: s, bloomScale: b } = {}) {
+    if (m !== undefined && m !== msaa) {
+      msaa = m;
+      sceneTarget.samples = m;
+      // Samples live in the framebuffer setup, so the target has to be
+      // re-created; dispose() makes three rebuild it on the next bind.
+      sceneTarget.dispose();
+    }
+    if (d !== undefined && d !== dofTaps) {
+      dofTaps = d;
+      gradePass.material.defines.DOF_TAPS = Math.max(1, d);
+      gradePass.material.needsUpdate = true;
+      gu.uDof.value = d > 0 ? baseDof : 0;
+      gu.uMaxRadius.value = d <= 6 ? 2.6 : 3.2;
+    }
+    if (s !== undefined && s !== wantSmaa) {
+      wantSmaa = s;
+      smaaPass.enabled = s;
+    }
+    if (b !== undefined && b !== bloomScale) {
+      bloomScale = b;
+      const sz = renderer.getSize(new THREE.Vector2());
+      resize(sz.x, sz.y);
+    }
+  }
+
   resize(size.x, size.y);
 
-  return { composer, update, resize, bloomPass, gradePass, smaaPass };
+  return { composer, update, resize, setQuality, bloomPass, gradePass, smaaPass };
 }

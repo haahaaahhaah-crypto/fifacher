@@ -422,7 +422,14 @@ export function createLighting(ctx) {
   // 8.2 cm per texel and a player's shin is 12 cm wide — PCF blurs the legs
   // clean away. 3072 gives 5.5 cm/texel for about 1 fps (the shadow pass draws
   // only ~27 small casters, so the extra is memory, not fill).
-  const shadowMapSize = low ? 1024 : 3072;
+  // The perf governor picks how many heads own a map and how big it is; the
+  // legacy `quality` flag is the fallback for the headless tools. Far-side
+  // heads first — their shadows fall toward the TV lens and are the ones that
+  // actually read on screen (see CASTER_PRIORITY in perf.js).
+  const S = ctx.perf ? ctx.perf.settings() : null;
+  const shadowMapSize = S ? S.shadowMap : (low ? 1024 : 3072);
+  const casterCount = S ? S.shadowCasters : (low ? 2 : 3);
+  const keepCasters = [2, 3, 0].slice(0, casterCount);
   for (let i = 0; i < TOWERS.length; i++) {
     const { sx, sz, shadow, gain } = TOWERS[i];
     // The head that owns no shadow map is also run 15% down and the three
@@ -442,7 +449,7 @@ export function createLighting(ctx) {
     // Every head carries the gobo — mixing mapped and unmapped spots would put
     // the renderer's spot-light sort in play for no benefit.
     spot.map = goboTex;
-    if (shadow && !(low && i === 3)) {
+    if (shadow && keepCasters.includes(i)) {
       spot.castShadow = true;
       spot.shadow.mapSize.set(shadowMapSize, shadowMapSize);
       // Depth range around the casters with real margin at BOTH ends: nearest

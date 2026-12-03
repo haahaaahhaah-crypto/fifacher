@@ -1,10 +1,9 @@
 // Verifies that keyboard input actually drives the controlled player.
 // usage: node tools/inputcheck.js
-import puppeteer from 'puppeteer-core';
+import { launch, NAV_TIMEOUT } from './browser.mjs';
 
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const browser = await puppeteer.launch({
-  executablePath: CHROME, headless: true,
+const browser = await launch({
+   headless: true,
   args: ['--enable-unsafe-swiftshader', '--mute-audio', '--window-size=900,600'],
 });
 
@@ -13,8 +12,8 @@ try {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto('http://localhost:8017/index.html?cam=broadcast&t=6&seed=7&live=1',
-    { waitUntil: 'networkidle0', timeout: 60000 });
-  await page.waitForFunction('window.__SHOT_READY === true', { timeout: 60000 });
+    { waitUntil: 'networkidle0', timeout: NAV_TIMEOUT });
+  await page.waitForFunction('window.__SHOT_READY === true', { timeout: NAV_TIMEOUT });
 
   const before = await page.evaluate(() => {
     const m = window.__APP.match;
@@ -26,10 +25,13 @@ try {
     };
   });
 
-  // Hold "D" (screen-right) for a second of real time.
+  // Hold "D" (screen-right). A second of real time is plenty on a GPU, but a
+  // software rasteriser may not present a single frame in that window — raise
+  // it with FIFAcher_HOLD_MS when measuring on one.
+  const hold = parseInt(process.env.FIFACHER_HOLD_MS || '1000', 10);
   await page.focus('body');
   await page.keyboard.down('KeyD');
-  await new Promise((r) => setTimeout(r, 1000));
+  await new Promise((r) => setTimeout(r, hold));
   const during = await page.evaluate(() => {
     const m = window.__APP.match;
     const p = m.controlledPlayer;

@@ -1,12 +1,12 @@
 // True render cost: time forced renderer.render() calls with gl.finish(),
 // bypassing requestAnimationFrame so vsync throttling cannot skew the result.
-import puppeteer from 'puppeteer-core';
-const b = await puppeteer.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+import { launch, NAV_TIMEOUT } from './browser.mjs';
+const b = await launch({
   headless:false, args:['--use-angle=metal','--ignore-gpu-blocklist','--window-size=1920,1080']});
 const page = await b.newPage();
 await page.setViewport({width:1920,height:1080,deviceScaleFactor:1});
-await page.goto('http://localhost:8017/index.html?cam=broadcast&t=6&seed=7&live=1',{waitUntil:'networkidle0',timeout:60000});
-await page.waitForFunction('window.__SHOT_READY === true',{timeout:60000});
+await page.goto('http://localhost:8017/index.html?cam=broadcast&t=6&seed=7&live=1',{waitUntil:'networkidle0',timeout: NAV_TIMEOUT});
+await page.waitForFunction('window.__SHOT_READY === true',{timeout: NAV_TIMEOUT});
 const r = await page.evaluate(async () => {
   const gl = document.querySelector('canvas').getContext('webgl2');
   const dbg = gl.getExtension('WEBGL_debug_renderer_info');

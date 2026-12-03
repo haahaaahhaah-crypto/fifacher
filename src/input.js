@@ -35,8 +35,12 @@ export function createInput() {
   const down = new Set();
   const pressed = new Set();
 
+  // While a modal owns the screen (the team picker), typing a club name must
+  // not also sprint a winger around. The overlay sets this flag on body.
+  const blocked = () => document.body.classList.contains('modal-open');
+
   window.addEventListener('keydown', (e) => {
-    if (e.repeat) return;
+    if (e.repeat || blocked()) return;
     down.add(e.code);
     pressed.add(e.code);
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
@@ -101,6 +105,16 @@ export function createInput() {
 
     /** Call once per sim tick; press-events are consumed. */
     sample() {
+      if (blocked()) {
+        // Modal open: hand the match to the AI instead of feeding it whatever
+        // key was held when the picker appeared.
+        down.clear(); pressed.clear();
+        return {
+          moveVec: { x: 0, z: 0 }, magnitude: 0, active: false, sprint: false,
+          passPressed: false, shootPressed: false, throughPressed: false,
+          loftedPressed: false, switchPressed: false,
+        };
+      }
       const pad = readPad();
       const tc = touch ? touch.sample() : null;
 

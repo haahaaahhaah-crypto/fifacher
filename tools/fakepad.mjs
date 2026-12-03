@@ -1,8 +1,8 @@
 // Injects a synthetic Switch-Pro-like gamepad to verify button/axis mapping
 // without hardware. Buttons are indexed by PHYSICAL POSITION per the
 // Gamepad API "standard" mapping: 0=bottom(B) 1=right(A) 2=left(Y) 3=top(X).
-import puppeteer from 'puppeteer-core';
-const b = await puppeteer.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true,args:['--enable-unsafe-swiftshader','--window-size=900,600']});
+import { launch, NAV_TIMEOUT } from './browser.mjs';
+const b = await launch({headless:true,args:['--enable-unsafe-swiftshader','--window-size=900,600']});
 const page = await b.newPage();
 const errs=[]; page.on('pageerror',e=>errs.push(String(e)));
 await page.evaluateOnNewDocument(() => {
@@ -13,8 +13,8 @@ await page.evaluateOnNewDocument(() => {
     buttons:window.__pad.buttons.map(v=>({pressed:v>0.5, touched:v>0.1, value:v})),
   }];
 });
-await page.goto('http://localhost:8017/index.html?cam=broadcast&t=6&seed=7&live=1',{waitUntil:'networkidle0',timeout:60000});
-await page.waitForFunction('window.__SHOT_READY === true',{timeout:60000});
+await page.goto('http://localhost:8017/index.html?cam=broadcast&t=6&seed=7&live=1',{waitUntil:'networkidle0',timeout: NAV_TIMEOUT});
+await page.waitForFunction('window.__SHOT_READY === true',{timeout: NAV_TIMEOUT});
 
 const set = (o) => page.evaluate((o)=>{ if(o.axes) window.__pad.axes=o.axes; if(o.buttons){window.__pad.buttons=new Array(17).fill(0); for(const i of o.buttons) window.__pad.buttons[i]=1;} }, o);
 const st  = () => page.evaluate(()=>{const p=window.__APP.match.controlledPlayer;return{id:p&&p.id,vx:+p.vel.x.toFixed(2),vz:+p.vel.z.toFixed(2),sp:+Math.hypot(p.vel.x,p.vel.z).toFixed(2)};});
