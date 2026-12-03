@@ -82,7 +82,7 @@ jobs:
         run: |
           mkdir -p out
           cp android/app/build/outputs/apk/debug/app-debug.apk \
-             "out/FIFAcher-1.1.0-build${{ github.run_number }}.apk"
+             "out/FIFAcher-1.2.0-build${{ github.run_number }}.apk"
           ls -lh out/
 
       # A WebView shell with missing assets opens black, so assert the game is
@@ -114,6 +114,10 @@ jobs:
           {
             cat <<'INTRO'
           APK Android do FIFAcher — instala direto, sem loja.
+
+          **Novidades da 1.2.0**
+          - Os rivais agora tomam a bola **em pé** (roubada de bola normal). O carrinho virou exceção: só um lunge raro de quem chega em velocidade, e o botão de chute continua sendo o carrinho quando você defende.
+          - Muito mais leve: a torcida é desenhada por arquibancada (o que está fora de quadro não é desenhado), o sprite do torcedor sentado não rasteriza mais o espaço vazio acima da cabeça, as cadeiras e os corpos têm menos triângulos no nível LEVE, o concreto do estádio usa iluminação por vértice e o projetor das torres sai no LEVE. Menos da metade dos triângulos por quadro.
 
           **Como instalar**
           1. Baixe o `.apk` abaixo no celular.
@@ -147,8 +151,8 @@ jobs:
       - name: Publish a release with the APK attached
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: apk-1.1.0-build${{ github.run_number }}
-          name: FIFAcher 1.1.0 — APK (build ${{ github.run_number }})
+          tag_name: apk-1.2.0-build${{ github.run_number }}
+          name: FIFAcher 1.2.0 — APK (build ${{ github.run_number }})
           body_path: release-body.md
           files: out/*.apk
           draft: false

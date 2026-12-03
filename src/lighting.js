@@ -447,8 +447,12 @@ export function createLighting(ctx) {
     // cross-aim can be dialled in from one constant without touching this).
     spot.target.position.set(sx * AIM_X, 0, -sz * AIM_Z);
     // Every head carries the gobo — mixing mapped and unmapped spots would put
-    // the renderer's spot-light sort in play for no benefit.
-    spot.map = goboTex;
+    // the renderer's spot-light sort in play for no benefit. At LEVE none of
+    // them do: a projected map is one more texture fetch per light per
+    // fragment, on every lit pixel in the frame, and it measured 12% of the
+    // frame on a software rasteriser. All four go, so the sort stays uniform
+    // and the shader loses the code path entirely rather than running it once.
+    spot.map = low ? null : goboTex;
     if (shadow && keepCasters.includes(i)) {
       spot.castShadow = true;
       spot.shadow.mapSize.set(shadowMapSize, shadowMapSize);

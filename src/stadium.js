@@ -76,30 +76,42 @@ export function createStadium(ctx) {
   wallMap.needsUpdate = true;
   wallMap.repeat.set(90, 1);
 
-  const matConcrete = new THREE.MeshStandardMaterial({
+  // At LEVE the bowl is Lambert, not Standard. Concrete, steel and parapet are
+  // matte surfaces seen from 60 m, and a GGX lobe evaluated per fragment under
+  // four shadowed floodlights is the most expensive thing in the frame — the
+  // bowl alone measured 24% of it. Per-vertex diffuse reads the same at this
+  // distance and measured 16% off the whole frame. The pitch, the players and
+  // the ball keep the physical shader; this is the scenery behind them.
+  const matte = (opts) => {
+    if (!low) return new THREE.MeshStandardMaterial(opts);
+    const { roughness, metalness, ...rest } = opts;
+    return new THREE.MeshLambertMaterial(rest);
+  };
+
+  const matConcrete = matte({
     color: 0x6e7178, map: concreteMap, roughness: 0.94, metalness: 0.0,
   });
-  const matRiser = new THREE.MeshStandardMaterial({
+  const matRiser = matte({
     color: 0x35383d, roughness: 0.92, metalness: 0.0,
   });
-  const matFacade = new THREE.MeshStandardMaterial({
+  const matFacade = matte({
     color: 0x3b4148, map: concreteMap, roughness: 0.9, metalness: 0.02,
     emissive: 0x0d1014,
   });
-  const matSteel = new THREE.MeshStandardMaterial({
+  const matSteel = matte({
     color: 0x474e58, roughness: 0.62, metalness: 0.25, emissive: 0x14181e,
   });
-  const matRoofUnder = new THREE.MeshStandardMaterial({
+  const matRoofUnder = matte({
     color: 0x353c45, roughness: 0.86, metalness: 0.06, emissive: 0x161a21,
     vertexColors: true,
   });
   // The corner blocks face away from the rig and are the only thing the bowl
   // sees through the notch between stands, so they carry their own lift.
-  const matCorner = new THREE.MeshStandardMaterial({
+  const matCorner = matte({
     color: 0x646c76, map: concreteMap, roughness: 0.92, metalness: 0.0,
     emissive: 0x3a424e, vertexColors: true,
   });
-  const matDark = new THREE.MeshStandardMaterial({
+  const matDark = matte({
     color: 0x23272d, roughness: 0.85, metalness: 0.1, emissive: 0x080a0d,
   });
   // Parapet / frontage concrete. Vertex-coloured: the floodlight wash is
@@ -107,32 +119,32 @@ export function createStadium(ctx) {
   // vertical gradient and the faces that turn away from the pitch go dark —
   // without that every box in the perimeter returned the same grey and the
   // whole band read as one slab.
-  const matWall = new THREE.MeshStandardMaterial({
+  const matWall = matte({
     color: 0x666d76, map: wallMap, roughness: 0.9, metalness: 0.0,
     emissive: 0x131720, vertexColors: true,
   });
   const matWallPlain = matWall.clone();
   matWallPlain.vertexColors = false;
-  const matCap = new THREE.MeshStandardMaterial({
+  const matCap = matte({
     color: 0x70777f, roughness: 0.78, metalness: 0.05, emissive: 0x161a20,
   });
   // Parapet handrail: powder-coated galvanised tube, NOT chrome. Low metalness
   // so it takes a soft diffuse top highlight from the rig instead of mirroring
   // the black sky and reading as a scaffolding pole.
-  const matRail = new THREE.MeshStandardMaterial({
+  const matRail = matte({
     color: 0x6e7784, roughness: 0.55, metalness: 0.06, emissive: 0x11151b,
   });
   // Padded sleeve on the goal-end rail runs + the club-vinyl wrap collars.
-  const matPad = new THREE.MeshStandardMaterial({
+  const matPad = matte({
     color: 0x1b2740, roughness: 0.88, metalness: 0.0, emissive: 0x0a0e18,
   });
   // Fixture housings / glare hoods: near-black so the emissive lens sits in a
   // recess rather than floating on a white domino tile.
-  const matFixDark = new THREE.MeshStandardMaterial({
+  const matFixDark = matte({
     color: 0x191d23, roughness: 0.8, metalness: 0.15, emissive: 0x05070a,
   });
   // LED board carcass: matte black bezel/hood/plinth.
-  const matAdCase = new THREE.MeshStandardMaterial({
+  const matAdCase = matte({
     color: 0x14161a, roughness: 0.72, metalness: 0.12, emissive: 0x090a0d,
   });
 

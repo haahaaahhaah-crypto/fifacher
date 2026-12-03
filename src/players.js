@@ -1255,14 +1255,14 @@ function buildTorso(acc, s, bw, bd) {
   const tv = (y) => torsoV(y / s);
   const opts = { edgeFn: shirtHem };
   // front: a from +90° → −90°   (u: viewer-left → viewer-right, text unmirrored)
-  buildTubeY(acc, rings, 22, Math.PI / 2, -Math.PI / 2, CELL.torsoF, tv, torsoU, opts);
+  buildTubeY(acc, rings, SEG(22, 8), Math.PI / 2, -Math.PI / 2, CELL.torsoF, tv, torsoU, opts);
   // back: a from 270° → 90° (through 180° = −X back centre)
-  buildTubeY(acc, rings, 22, Math.PI * 1.5, Math.PI / 2, CELL.torsoB, tv, torsoU, opts);
+  buildTubeY(acc, rings, SEG(22, 8), Math.PI * 1.5, Math.PI / 2, CELL.torsoB, tv, torsoU, opts);
   // close the shirt tube from below (buried inside the shorts shell)
   startPart(acc);
   const bot = rings[rings.length - 1];
   const rows = [];
-  const seg = 12;
+  const seg = SEG(12, 6);
   const [du, dv] = flatUV(SW_DARK);
   const row = [];
   for (let c = 0; c <= seg; c++) {
@@ -1297,7 +1297,7 @@ function lobeR(a, rx, rz, d) {
 
 function buildShorts(acc, s, bw, bd) {
   startPart(acc);
-  const seg = 30;
+  const seg = SEG(30, 12);
   const rows = [];
   for (let k = SHORTS_RINGS.length - 1; k >= 0; k--) {   // bottom → top
     const [y, Rx, Rz, d, wT, hemK] = SHORTS_RINGS[k];
@@ -1330,7 +1330,7 @@ function buildArm(acc, s, bw, bd, side, roleMap) {
   const av = (y) => armV(y / s);
   // capBottom: the wrist end is buried in the palm — an open ring there shows
   // as a black speck through the hand at closeup range.
-  buildTubeY(acc, rings, 12, TAU, 0, CELL.arm, av, (t) => 1 - t,
+  buildTubeY(acc, rings, SEG(12, 6), TAU, 0, CELL.arm, av, (t) => 1 - t,
     { capTop: true, capBottom: true });
 }
 
@@ -1367,7 +1367,7 @@ function buildHand(acc, s, bw, side, roleMap) {
   const lat = J.wristLat;
   const cz0 = side * lat * s;
   const w = [roleMap.hand, 1, roleMap.farm, 0];
-  const seg = 14;
+  const seg = SEG(14, 6);
   // ---- palm slab ----
   startPart(acc);
   const rows = [];
@@ -1418,7 +1418,7 @@ function buildHand(acc, s, bw, side, roleMap) {
       radii.push(fr * (k === 0 ? 1.06 : 1 - 0.16 * (k / nseg)) * s);
     }
     const uvv = cellUVg(CELL.arm, 0.5, armV(0.775));
-    sweptDigit(acc, pts, radii, 8, [uvv[0] - 0.010, uvv[1], 0.020], w);
+    sweptDigit(acc, pts, radii, SEG(8, 4), [uvv[0] - 0.010, uvv[1], 0.020], w);
   }
   // ---- opposed thumb: rotated out of the shorts seam and forward ----
   {
@@ -1434,7 +1434,7 @@ function buildHand(acc, s, bw, side, roleMap) {
       pts.push([x, y, z]); radii.push(rs[k + 1] * s);
     }
     const uvv = cellUVg(CELL.arm, 0.62, armV(0.800));
-    sweptDigit(acc, pts, radii, 8, [uvv[0] - 0.008, uvv[1], 0.016], w);
+    sweptDigit(acc, pts, radii, SEG(8, 4), [uvv[0] - 0.008, uvv[1], 0.016], w);
   }
 }
 
@@ -1445,7 +1445,7 @@ function buildLeg(acc, s, bw, bd, side, roleMap) {
     cx: cx * s, cz: side * J.hipLat * s, w: [roleMap[ra], wa, roleMap[rb], wb],
   }));
   const lv = (y) => legV(y / s);
-  buildTubeY(acc, rings, 14, TAU, 0, CELL.leg, lv, (t) => 1 - t,
+  buildTubeY(acc, rings, SEG(14, 7), TAU, 0, CELL.leg, lv, (t) => 1 - t,
     { capTop: true, capBottom: true });
 }
 
@@ -1458,7 +1458,7 @@ function buildBoot(acc, s, bw, side, footBone) {
   const w4 = [footBone, 1, 0, 0];
   const n = BOOT_STATIONS.length;
   const mk = (kind) => {
-    const seg = kind === 'sole' ? 10 : 16;
+    const seg = kind === 'sole' ? SEG(10, 5) : SEG(16, 7);
     startPart(acc);
     const rows = [];
     for (let k = 0; k < n; k++) {
@@ -1656,7 +1656,7 @@ function buildEar(acc, s, spec, side) {
   const cy = J.headC * s, R = J.headR * s, cx0 = HEAD_CX * s;
   const RZ = R * HEAD_SZ * 0.985;
   const ecx = cx0 - 0.215 * R, ecy = cy - 0.130 * R;
-  const seg = 14;
+  const seg = SEG(14, 6);
   const rows = [];
   for (let k = 0; k < EAR_RINGS.length; k++) {
     const [rx, ry, ez, yo, xo] = EAR_RINGS[k];
@@ -1688,7 +1688,7 @@ function buildEar(acc, s, spec, side) {
 function buildHead(acc, s, spec) {
   startPart(acc);
   const cy = J.headC * s, R = J.headR * s, cx0 = HEAD_CX * s;
-  const latSeg = 26, lonSeg = 30;
+  const latSeg = SEG(26, 11), lonSeg = SEG(30, 13);
   const rows = [];
   for (let li = latSeg; li >= 0; li--) {
     const th = (li / latSeg) * HEAD_TH_MAX;
@@ -1733,7 +1733,7 @@ function buildHair(acc, s, spec) {
   if (spec.bald) return;
   startPart(acc);
   const cy = J.headC * s, R = J.headR * s, cx0 = HEAD_CX * s;
-  const latSeg = 10, lonSeg = 28;
+  const latSeg = SEG(10, 5), lonSeg = SEG(28, 12);
   const rows = [];
   for (let li = latSeg + 1; li >= 0; li--) {
     const tuck = li > latSeg;
@@ -1896,6 +1896,33 @@ const ACT_SHOOT = {
   },
 };
 
+// Standing dispossession — the way almost every ball is actually won: the
+// defender has closed the carrier down, plants the far foot, pokes the ball
+// away with the near one and puts a shoulder across. He stays on his feet, so
+// 'stop' (not 'slide') and a short clock: he can rejoin the press immediately.
+const ACT_STEAL = {
+  dur: 0.62, lock: 'stop', head: 0.6,
+  tracks: {
+    thighR_z: [[0, 0.05], [0.18, -0.30], [0.34, 0.95], [0.52, 0.70], [1, 0.1]],
+    shinR_z: [[0, -0.1], [0.18, -0.75], [0.34, -0.06], [0.55, -0.22], [1, -0.15]],
+    footR_z: [[0, 0], [0.2, 0.15], [0.36, -0.30], [0.6, -0.20], [1, 0]],
+    thighR_y: [[0, 0], [0.2, -0.18], [0.4, -0.28], [1, 0]],
+    thighL_z: [[0, 0], [0.22, -0.22], [0.6, -0.14], [1, 0]],
+    shinL_z: [[0, 0], [0.22, -0.45], [0.6, -0.30], [1, -0.05]],
+    hips_py: [[0, 0], [0.22, -0.14], [0.5, -0.11], [1, -0.01]],
+    hips_rz: [[0, 0], [0.25, 0.08], [0.5, -0.06], [1, 0]],
+    spine_z: [[0, 0], [0.28, 0.14], [0.5, -0.16], [1, -0.02]],
+    chest_y: [[0, 0], [0.2, 0.20], [0.42, -0.22], [1, 0]],
+    uarmL_x: [[0, 0.1], [0.3, 0.75], [0.7, 0.28], [1, 0.08]],
+    uarmL_z: [[0, 0], [0.3, 0.55], [1, 0]],
+    uarmR_x: [[0, -0.1], [0.3, -0.60], [1, -0.08]],
+    uarmR_z: [[0, 0], [0.3, -0.55], [1, 0]],
+    farmL_z: [[0, 0.2], [0.3, 0.45], [1, 0.2]],
+  },
+};
+
+// The slide. A last resort, not the default: it takes the man out of play for
+// over a second and slides him past the ball if it misses.
 const ACT_TACKLE = {
   dur: 1.3, lock: 'slide', head: 0.3,
   tracks: {
@@ -2002,12 +2029,28 @@ const ACTIONS = {
   pass: ACT_PASS,
   shoot: ACT_SHOOT,
   tackle: ACT_TACKLE,
+  steal: ACT_STEAL,
   celebrate: ACT_CELEBRATE,
   gk_dive_left: ACT_GK_DIVE_L,
   gk_dive_right: mirrorAction(ACT_GK_DIVE_L),
   gk_catch: ACT_GK_CATCH,
   throw_in: ACT_THROW_IN,
 };
+
+// ---------------------------------------------------------------------------
+// Geometry detail
+// ---------------------------------------------------------------------------
+// Every body part is a lofted ring tube, so the circumferential segment count
+// is a straight multiplier on the triangle count of the whole cast. At full
+// detail an athlete is ~11k triangles; there are 24 of them on the pitch and
+// the shadow pass draws every one again, which made the players 70% of all the
+// triangles in a LEVE frame. At broadcast distance a player is 60-90 px tall on
+// a phone — half the segments is the same silhouette for half the vertex work,
+// in BOTH passes. Set once from the quality tier before the squads are built.
+let BODY_DETAIL = 1;
+export function setBodyDetail(d) { BODY_DETAIL = clamp(d, 0.35, 1); }
+/** Scale a segment count by the tier, never below a usable ring. */
+const SEG = (n, min = 5) => Math.max(min, Math.round(n * BODY_DETAIL));
 
 // ---------------------------------------------------------------------------
 // Player factory
@@ -2250,6 +2293,10 @@ function createPlayer(ctx, spec) {
       return def.dur;
     },
     actionBusy() { return !!action && action.t < action.dur; },
+    // What he is doing right now, and whether it has him off his feet. Read by
+    // the tools to check the match logic reaches for the right animation.
+    actionName() { return action ? action.name : null; },
+    actionLock() { return action ? action.def.lock : 'free'; },
 
     // Simulation and presentation run at different rates on purpose.
     //

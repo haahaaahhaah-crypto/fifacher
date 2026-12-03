@@ -31,28 +31,28 @@ export const TIER_ORDER = ['low', 'medium', 'high', 'ultra'];
 // live through attach(). `ultra` is the original, uncompromised pipeline.
 export const TIERS = {
   low: {
-    label: 'LEVE', dprCap: 1.0, minScale: 0.60,
-    msaa: 0, shadowCasters: 1, shadowMap: 768, shadowHz: 15,
-    dofTaps: 0, smaa: false, bloomScale: 0.35,
-    rows3D: 2, poseHz: 30,
+    label: 'LEVE', dprCap: 1.0, minScale: 0.50,
+    msaa: 0, shadowCasters: 1, shadowMap: 512, shadowHz: 12,
+    dofTaps: 0, smaa: false, bloomScale: 0.30,
+    rows3D: 0, fanStride: 3, aniso: 1, poseHz: 30, bodyDetail: 0.5,
   },
   medium: {
-    label: 'MÉDIO', dprCap: 1.25, minScale: 0.65,
+    label: 'MÉDIO', dprCap: 1.25, minScale: 0.55,
     msaa: 0, shadowCasters: 1, shadowMap: 1024, shadowHz: 24,
-    dofTaps: 6, smaa: false, bloomScale: 0.5,
-    rows3D: 3, poseHz: 45,
+    dofTaps: 6, smaa: false, bloomScale: 0.45,
+    rows3D: 1, fanStride: 2, aniso: 2, poseHz: 45, bodyDetail: 0.72,
   },
   high: {
-    label: 'ALTO', dprCap: 1.5, minScale: 0.70,
+    label: 'ALTO', dprCap: 1.5, minScale: 0.65,
     msaa: 2, shadowCasters: 2, shadowMap: 1536, shadowHz: 30,
     dofTaps: 8, smaa: false, bloomScale: 0.5,
-    rows3D: 4, poseHz: 60,
+    rows3D: 3, fanStride: 1, aniso: 4, poseHz: 60, bodyDetail: 1.0,
   },
   ultra: {
     label: 'ULTRA', dprCap: 2.0, minScale: 0.75,
     msaa: 4, shadowCasters: 3, shadowMap: 3072, shadowHz: 60,
     dofTaps: 12, smaa: true, bloomScale: 1.0,
-    rows3D: 6, poseHz: 120,
+    rows3D: 6, fanStride: 1, aniso: 8, poseHz: 120, bodyDetail: 1.0,
   },
 };
 
@@ -77,14 +77,17 @@ export function createPerf({ renderer, params }) {
   // four-tier one and wins when both are present.
   const qParam = (params.get('q') || params.get('quality') || '').toLowerCase();
   const explicit = TIER_ORDER.includes(qParam) ? qParam : null;
-  const startTier = explicit || (isMobile ? 'low' : 'high');
+  // Start in the middle and let the controller climb: a machine that can
+  // afford ULTRA reaches it in a few seconds, and one that cannot never has to
+  // sit through a slideshow first to find out.
+  const startTier = explicit || (isMobile ? 'low' : 'medium');
 
   let mode = explicit ? 'manual' : 'auto';
   let tier = startTier;
   let scale = 1.0;
   // Best (tier, scale) known to fit. Starts optimistic; the controller walks it
   // down on the first misses and never climbs back above it.
-  let ceilingTier = tier;
+  let ceilingTier = explicit ? tier : 'ultra';
   let ceilingScale = 1.0;
 
   let deps = null;
@@ -281,10 +284,10 @@ export function createPerf({ renderer, params }) {
     evalAcc = 0;
 
     // 20 ms ≈ 50 fps: below that the match is visibly not smooth.
-    if (ema > 20 || worst > 42) {
+    if (ema > 18 || worst > 34) {
       degrade();
       goodAcc = 0;
-    } else if (ema < 17.6 && worst < 26 && probation <= 0) {
+    } else if (ema < 17.2 && worst < 24 && probation <= 0) {
       goodAcc += 0.9;
       // Six seconds of clean frames before asking for more work.
       if (goodAcc >= 5.4) { goodAcc = 0; upgrade(); }

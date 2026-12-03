@@ -655,7 +655,8 @@ export function createMatch(ctx, { ball, teams, pitch }) {
           const t = tgtOf(p).set(lx - dir * 0.9, 0, lz);
           p.moveTo(t, press1 ? 1 : 0.9);
           p.face(ball.pos);
-          tryTackle(p, dt);
+          // standing by default; a slide is allowed only as a rare lunge
+          tryTackle(p, dt, false, true);
           continue;
         }
         const t = spotFor(side, i, tgtOf(p));
@@ -669,24 +670,53 @@ export function createMatch(ctx, { ball, teams, pitch }) {
     refTick();
   }
 
-  function tryTackle(p, dt) {
+  // Winning the ball. Default is a STANDING tackle: close the carrier down,
+  // plant, poke it off his foot and take it. The slide is opt-in — the user's
+  // shoot button, or a rare lunging last resort from a defender who is still
+  // half a stride away and running out of pitch. Before, every AI steal played
+  // the slide animation, so the whole match looked like a highlights reel of
+  // carrinhos and defenders spent it lying on the grass.
+  function tryTackle(p, dt, wantSlide = false, allowSlide = false) {
     if (!controller || controller.team === p.team) return;
     const m = meta.get(p);
     if (!m || m.tackleCd > 0) return;
-    if (pdist(p, controller) > 1.15) return;
-    m.tackleCd = 1.6;
-    if (!p.actionBusy()) p.playAction('tackle');
-    if (rng() < 0.55) {
-      const dir = dirFor(p.team);
-      const victim = controller;
-      releaseBall();
-      TMP.set(dir * (2.5 + rng() * 3) + (rng() - 0.5) * 3, 1 + rng(), (rng() - 0.5) * 5);
-      ball.kick(TMP.clone());
-      lastTouchSide = p.team;
-      lastKicker = p;
-      lockPlayer = victim; kickLock = 0.6;
+    const d = pdist(p, controller);
+    if (d > 1.5) return;
+    // One roll per ATTEMPT, gated by the cooldown above. Rolling per frame
+    // turns a 10% lunge into a certainty: the defender sits in this window for
+    // twenty-odd ticks and any per-tick probability fires long before he
+    // arrives. That is how every steal ended up a carrinho.
+    // A lunge only from a defender arriving at full tilt who is still half a
+    // stride out of reach — the last chance to stop a break. Everything else
+    // is won on his feet.
+    const slide = wantSlide ||
+      (allowSlide && d > 1.0 && p.vel.length() > 4.5 && rng() < 0.012);
+    if (!slide && d > 1.15) return;
+    m.tackleCd = slide ? 1.9 : 1.45;
+    if (!p.actionBusy()) p.playAction(slide ? 'tackle' : 'steal');
+    const victim = controller;
+    if (slide) {
+      // all-or-nothing: the ball is hacked clear and the defender is committed
+      if (rng() < 0.55) {
+        const dir = dirFor(p.team);
+        releaseBall();
+        TMP.set(dir * (2.5 + rng() * 3) + (rng() - 0.5) * 3, 1 + rng(), (rng() - 0.5) * 5);
+        ball.kick(TMP.clone());
+        lastTouchSide = p.team;
+        lastKicker = p;
+        lockPlayer = victim; kickLock = 0.6;
+      }
+      return;
+    }
+    // On his feet he keeps what he wins: a clean takeaway, not a clearance.
+    if (rng() < 0.58) {
+      gainControl(p);
+      lockPlayer = victim; kickLock = 0.45;
+      settleT = 0.22 + rng() * 0.16;
     }
   }
+
+
 
   function gkTick(sq, dt) {
     const gk = sq.gk;

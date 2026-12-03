@@ -33,6 +33,13 @@ const NVAR = 24;          // paired identities: seated cell + standing cell
 const QUAD_W = 1.08;      // world meters spanned by one atlas cell horizontally
 const QUAD_H = 2.22;      // and vertically (arms-up headroom included)
 const INSET = 0.95;       // sampled central window of each cell (bleed guard)
+// How much of the cell each pose actually paints, measured off the atlas
+// alpha: seated fans top out at 1.46 m, arms-up at 2.04 m, in a 2.22 m cell.
+// The quad is trimmed to that and only that window is sampled, so the empty
+// headroom above a seated fan is never rasterised. Same pixels, ~34% less
+// fill on seated sprites — and the crowd is the most expensive thing drawn.
+const SEAT_FRAC = 0.665;
+const STAND_FRAC = 0.930;
 const FOOT_DROP = 0.05;   // fan feet sit this far below the seat anchor y
 
 const OUTLINE = '#07080b';
@@ -478,7 +485,8 @@ const FAN_VERT = /* glsl */ `
                * pow(max(sin(uTime * jw + phase * 2.9), 0.0), 0.7);
 
     float w = abs(aSize.x);
-    float h = aSize.y * (1.0 + 0.03 * stand);
+    float frac = mix(${SEAT_FRAC}, ${STAND_FRAC}, step(0.5, stand));
+    float h = aSize.y * (1.0 + 0.03 * stand) * frac;
     float lean = aSize.z + 0.012 * idle * sin(uTime * (0.9 * freq) + phase * 2.3);
 
     vec3 wp = seat
@@ -488,7 +496,9 @@ const FAN_VERT = /* glsl */ `
     float mir = 0.5 - 0.5 * sign(aSize.x);
     vec2 luv = uv;
     luv.x = mix(luv.x, 1.0 - luv.x, mir);
-    luv = (luv - 0.5) * ${INSET} + 0.5;
+    luv.x = (luv.x - 0.5) * ${INSET} + 0.5;
+    // bottom of the cell stays at the feet; the top follows the pose
+    luv.y = ${(1 - INSET) / 2} + uv.y * ${INSET} * frac;
     vec2 cellOff = mix(aCell.xy, aCell.zw, step(0.5, stand));
     vUv = cellOff + luv * uCellSize;
 
@@ -577,7 +587,13 @@ const SEAT_FRAG = /* glsl */ `
 // ---------------------------------------------------------------------------
 // Seat geometry: reclined back panel (slight V in plan) + pan. +Z faces pitch.
 // ---------------------------------------------------------------------------
-function makeSeatGeometry() {
+// A seat shell is five quads at full detail: two bowed halves of the back, the
+// back of the shell, the pan and its front lip. From the broadcast camera a
+// seat in the upper tier is two pixels tall and none of that survives; at LEVE
+// the back and the pan alone (4 tris instead of 10) keep the seating plan, the
+// mosaic and the empty-seat pattern intact for 40% of the geometry. There are
+// ~21k seats, so this is 130k triangles a frame.
+function makeSeatGeometry(cheap = false) {
   const pos = [], nor = [], part = [], idx = [];
   let base = 0;
   const quad = (a, b, c, d, n, pt) => {
@@ -591,21 +607,29 @@ function makeSeatGeometry() {
   const yB = 0.435, yT = 0.90;
   const zBot = -0.085, zTop = -0.175;   // reclined
 
-  // back panel, two halves so it reads as a shell not a card
-  quad([-hw, yB, zBot], [0, yB, zBot + bulge], [0, yT, zTop + bulge], [-hw, yT, zTop],
-    [-0.26, 0.16, 0.95], 0);
-  quad([0, yB, zBot + bulge], [hw, yB, zBot], [hw, yT, zTop], [0, yT, zTop + bulge],
-    [0.26, 0.16, 0.95], 0);
-  // back of the shell (seen by the row behind) — darker via normal
-  quad([hw, yB, zBot - 0.012], [-hw, yB, zBot - 0.012], [-hw, yT, zTop - 0.012], [hw, yT, zTop - 0.012],
-    [0, 0.1, -1], 0);
+  if (cheap) {
+    // one flat back panel, no shell back, no front lip
+    quad([-hw, yB, zBot], [hw, yB, zBot], [hw, yT, zTop], [-hw, yT, zTop],
+      [0, 0.16, 0.98], 0);
+  } else {
+    // back panel, two halves so it reads as a shell not a card
+    quad([-hw, yB, zBot], [0, yB, zBot + bulge], [0, yT, zTop + bulge], [-hw, yT, zTop],
+      [-0.26, 0.16, 0.95], 0);
+    quad([0, yB, zBot + bulge], [hw, yB, zBot], [hw, yT, zTop], [0, yT, zTop + bulge],
+      [0.26, 0.16, 0.95], 0);
+    // back of the shell (seen by the row behind) — darker via normal
+    quad([hw, yB, zBot - 0.012], [-hw, yB, zBot - 0.012], [-hw, yT, zTop - 0.012], [hw, yT, zTop - 0.012],
+      [0, 0.1, -1], 0);
+  }
   // seat pan
   const pw = 0.215;
   quad([-pw, 0.425, -0.10], [pw, 0.425, -0.10], [pw, 0.455, 0.215], [-pw, 0.455, 0.215],
     [0, 0.96, -0.28], 1);
   // pan front edge
-  quad([-pw, 0.455, 0.215], [pw, 0.455, 0.215], [pw, 0.375, 0.20], [-pw, 0.375, 0.20],
-    [0, 0.1, 0.99], 1);
+  if (!cheap) {
+    quad([-pw, 0.455, 0.215], [pw, 0.455, 0.215], [pw, 0.375, 0.20], [-pw, 0.375, 0.20],
+      [0, 0.1, 0.99], 1);
+  }
 
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -967,12 +991,23 @@ export function createCrowd(ctx) {
   const ROWS_3D = ctx.perf ? ctx.perf.settings().rows3D : (low ? 3 : 6);
   const is3D = (tierIdx, row) => tierIdx === 0 && row < ROWS_3D;
 
+  // Upper-tier thinning. From the broadcast camera the top tier is a speckled
+  // mass about two pixels a head; drawing every one of its ~10k seats buys
+  // detail nobody can resolve. Keep one seat in FAN_STRIDE and widen that
+  // sprite so the terrace still reads as full — the seat shells stay put, so
+  // nothing looks emptied out.
+  const FAN_STRIDE = ctx.perf ? ctx.perf.settings().fanStride : 1;
+  const fanKept = (tierIdx, seatIdx) =>
+    FAN_STRIDE <= 1 || tierIdx === 0 || (seatIdx % FAN_STRIDE) === 0;
+  const FAN_WIDEN = FAN_STRIDE > 1 ? Math.sqrt(FAN_STRIDE) * 0.94 : 1;
+
   // ---- counting pass (deterministic — no rng consumed here) ----------------
   let nSeats = 0, nSeatFans = 0, n3D = 0;
   forEachSeat(({ standId, tierIdx, row, seatIdx, u }) => {
     if (!seatKept(standId, tierIdx, row, u)) return;
     nSeats++;
     if (seatEmpty(standId, tierIdx, row, seatIdx)) return;
+    if (!fanKept(tierIdx, seatIdx)) return;
     if (is3D(tierIdx, row)) n3D++; else nSeatFans++;
   });
 
@@ -1022,15 +1057,19 @@ export function createCrowd(ctx) {
   const cellArr = new Float32Array(nFans * 4);
   const sizeArr = new Float32Array(nFans * 4);
   const faceArr = new Float32Array(nFans * 2);
+  // Which stand each instance belongs to, so the field can be split into
+  // per-stand meshes that the frustum can actually reject.
+  const fanStand = new Uint8Array(nFans);
 
   const fanMesh = new THREE.InstancedMesh(geo, fanMat, nFans);
   fanMesh.frustumCulled = false;
   fanMesh.castShadow = false;
   fanMesh.receiveShadow = false;
 
-  const seatGeo = makeSeatGeometry();
+  const seatGeo = makeSeatGeometry(low);
   const seatColArr = new Float32Array(nSeats * 4);
   const seatTipArr = new Float32Array(nSeats);
+  const seatStand = new Uint8Array(nSeats);
   const seatMat = new THREE.ShaderMaterial({
     name: 'crowdSeats',
     uniforms: THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
@@ -1051,6 +1090,7 @@ export function createCrowd(ctx) {
   const armBArr = new Float32Array(n3D * 4);
   const armFArr = new Float32Array(n3D * 4);
   const stateArr = new Float32Array(n3D * 4);
+  const specStand = new Uint8Array(n3D);
   const specUniforms = {
     ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
     uTime: { value: 0 },
@@ -1171,6 +1211,7 @@ export function createCrowd(ctx) {
     const { x, y, z, theta, shade, tintCol, steward, away, teamCol } = opts;
     const i = gi++;
     const c4 = i * 4;
+    specStand[i] = standNum[opts.standId] & 3;
 
     gradeTint(color, tintCol, shade, steward, away, teamCol);
     shirtArr[c4 + 0] = color.r;
@@ -1215,6 +1256,7 @@ export function createCrowd(ctx) {
     const { x, y, z, faceYaw, shade, forceStand, steward, away, tintCol } = opts;
     const i = fi++;
     const c4 = i * 4;
+    fanStand[i] = standNum[opts.standId] & 3;
 
     // identity → atlas cells
     const vi = (rng() * NVAR) | 0;
@@ -1239,8 +1281,9 @@ export function createCrowd(ctx) {
     animArr[c4 + 3] = steward ? 0.0 : 0.7 + 0.6 * rng();
 
     const s = 0.955 + 0.075 * rng();
-    sizeArr[c4 + 0] = QUAD_W * s * (0.97 + 0.06 * rng()) * (rng() < 0.5 ? -1 : 1);
-    sizeArr[c4 + 1] = QUAD_H * s;
+    const widen = (opts.tierIdx === 1 && !forceStand) ? FAN_WIDEN : 1;
+    sizeArr[c4 + 0] = QUAD_W * s * (0.97 + 0.06 * rng()) * (rng() < 0.5 ? -1 : 1) * widen;
+    sizeArr[c4 + 1] = QUAD_H * s * (widen > 1 ? 1 + (widen - 1) * 0.35 : 1);
     sizeArr[c4 + 2] = (rng() - 0.5) * 0.16;               // torso lean / shear
     sizeArr[c4 + 3] = 0.34 + 0.26 * rng();                // billboard blend
 
@@ -1291,9 +1334,11 @@ export function createCrowd(ctx) {
     );
     m4.compose(vPos, q, vScl);
     seatMesh.setMatrixAt(si, m4);
+    seatStand[si] = standNum[standId] & 3;
     si++;
 
     if (empty) return;
+    if (!fanKept(tierIdx, seatIdx)) return;
 
     // -------- fan --------
     const steward =
@@ -1325,7 +1370,7 @@ export function createCrowd(ctx) {
         x: pos.x + depthDir[0] * 0.06,
         y: pos.y - FOOT_DROP,
         z: pos.z + depthDir[1] * 0.06,
-        theta: Math.PI / 2 - yaw,
+        theta: Math.PI / 2 - yaw, standId,
         shade: sh, tintCol: color, steward, away, teamCol,
       });
       return;
@@ -1366,24 +1411,72 @@ export function createCrowd(ctx) {
   }
 
   fanMesh.count = fi;
-  fanMesh.instanceMatrix.needsUpdate = true;
-  seatMesh.instanceMatrix.needsUpdate = true;
+  seatMesh.count = si;
   specMesh.count = gi;
-  specMesh.instanceMatrix.needsUpdate = true;
-  specGeo.setAttribute('aShirt', new THREE.InstancedBufferAttribute(shirtArr, 4));
-  specGeo.setAttribute('aSkin', new THREE.InstancedBufferAttribute(skinArr, 4));
-  specGeo.setAttribute('aPants', new THREE.InstancedBufferAttribute(pantsArr, 4));
-  specGeo.setAttribute('aArmA', new THREE.InstancedBufferAttribute(armAArr, 4));
-  specGeo.setAttribute('aArmB', new THREE.InstancedBufferAttribute(armBArr, 4));
-  specGeo.setAttribute('aArmF', new THREE.InstancedBufferAttribute(armFArr, 4));
-  specGeo.setAttribute('aState', new THREE.InstancedBufferAttribute(stateArr, 4));
-  geo.setAttribute('aTint', new THREE.InstancedBufferAttribute(tintArr, 4));
-  geo.setAttribute('aAnim', new THREE.InstancedBufferAttribute(animArr, 4));
-  geo.setAttribute('aCell', new THREE.InstancedBufferAttribute(cellArr, 4));
-  geo.setAttribute('aSize', new THREE.InstancedBufferAttribute(sizeArr, 4));
-  geo.setAttribute('aFace', new THREE.InstancedBufferAttribute(faceArr, 2));
-  seatGeo.setAttribute('aSeat', new THREE.InstancedBufferAttribute(seatColArr, 4));
-  seatGeo.setAttribute('aTip', new THREE.InstancedBufferAttribute(seatTipArr, 1));
+
+  // ---- one draw call per stand, so the frustum can reject whole terraces ---
+  // A single InstancedMesh spanning the bowl has bounds that contain the
+  // pitch, so no camera can ever reject it: all ~20k fans are transformed and
+  // rasterised even when three of the four stands are behind the lens. That is
+  // why frustumCulled was off. Bucketing by stand costs three extra draw calls
+  // and lets the broadcast camera drop the terraces it is not looking at —
+  // typically half the crowd, for free, with identical pixels on screen.
+  const STAND_NAMES = ['south', 'west', 'east', 'north'];   // standNum & 3
+
+  function gather(src, idx, size) {
+    const dst = new Float32Array(idx.length * size);
+    for (let k = 0; k < idx.length; k++) {
+      const a = idx[k] * size, b = k * size;
+      for (let c = 0; c < size; c++) dst[b + c] = src[a + c];
+    }
+    return dst;
+  }
+
+  function splitByStand(baseGeo, mat, staging, tags, n, attrs, pad, kind) {
+    const buckets = [[], [], [], []];
+    for (let i = 0; i < n; i++) buckets[tags[i]].push(i);
+    const out = [];
+    for (let b = 0; b < 4; b++) {
+      const idx = buckets[b];
+      if (!idx.length) continue;
+      const g = baseGeo.clone();
+      for (const [name, arr, size] of attrs) {
+        g.setAttribute(name, new THREE.InstancedBufferAttribute(gather(arr, idx, size), size));
+      }
+      const m = new THREE.InstancedMesh(g, mat, idx.length);
+      for (let k = 0; k < idx.length; k++) {
+        staging.getMatrixAt(idx[k], m4);
+        m.setMatrixAt(k, m4);
+      }
+      m.instanceMatrix.needsUpdate = true;
+      m.name = `crowd_${kind}_${STAND_NAMES[b]}`;
+      m.castShadow = false;
+      m.receiveShadow = false;
+      // The shaders billboard and lift vertices well outside the instance
+      // anchor (a fan quad is 2.2 m tall and jumps 0.4 m), so pad the sphere
+      // instead of letting an over-tight bound pop a stand out of frame.
+      m.computeBoundingSphere();
+      if (m.boundingSphere) m.boundingSphere.radius += pad;
+      out.push(m);
+    }
+    staging.dispose();
+    return out;
+  }
+
+  const fanMeshes = splitByStand(geo, fanMat, fanMesh, fanStand, fi, [
+    ['aTint', tintArr, 4], ['aAnim', animArr, 4], ['aCell', cellArr, 4],
+    ['aSize', sizeArr, 4], ['aFace', faceArr, 2],
+  ], 4.5, 'fans');
+
+  const seatMeshes = splitByStand(seatGeo, seatMat, seatMesh, seatStand, si, [
+    ['aSeat', seatColArr, 4], ['aTip', seatTipArr, 1],
+  ], 1.5, 'seats');
+
+  const specMeshes = splitByStand(specGeo, specMat, specMesh, specStand, gi, [
+    ['aShirt', shirtArr, 4], ['aSkin', skinArr, 4], ['aPants', pantsArr, 4],
+    ['aArmA', armAArr, 4], ['aArmB', armBArr, 4], ['aArmF', armFArr, 4],
+    ['aState', stateArr, 4],
+  ], 2.5, 'specs');
 
   // ---- terrace architecture: stairways + vomitories ------------------------
   const arch = makeBuilder();
@@ -1467,9 +1560,9 @@ export function createCrowd(ctx) {
   const group = new THREE.Group();
   group.name = 'crowd';
   group.add(archMesh);
-  group.add(seatMesh);
-  group.add(specMesh);
-  group.add(fanMesh);
+  for (const m of seatMeshes) group.add(m);
+  for (const m of specMeshes) group.add(m);
+  for (const m of fanMeshes) group.add(m);
   scene.add(group);
 
   // ---- animation state -----------------------------------------------------

@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { makeRng, TEAMS, VENUE, applyFixture } from './util.js';
+import { makeRng, TEAMS, VENUE, applyFixture, setTextureQuality } from './util.js';
 import { createInput } from './input.js';
 import { createLighting } from './lighting.js';
 import { createPitch } from './pitch.js';
 import { createStadium } from './stadium.js';
 import { createCrowd } from './crowd.js';
 import { createBall } from './ball.js';
-import { createTeams } from './players.js';
+import { createTeams, setBodyDetail } from './players.js';
 import { createMatch } from './match.js';
 import { createCameraRig } from './cameraRig.js';
 import { createHud } from './hud.js';
@@ -45,7 +45,11 @@ const SIM_DT = 1 / 120;
 const MAX_SUBSTEPS = 8;
 
 // --- Renderer ---------------------------------------------------------------
-const renderer = new THREE.WebGLRenderer({ antialias: !IS_MOBILE, powerPreference: 'high-performance' });
+// antialias:false on purpose. Every frame is rendered into the composer's own
+// target and only a fullscreen quad ever reaches the default framebuffer, so
+// MSAA here would allocate and resolve a multisample backbuffer for a quad that
+// has no edges. All antialiasing lives in postfx, where it does something.
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
 // Phone panels are 3x DPR; rendering a 1080p-class scene at 3x melts the GPU
 // and the battery for detail nobody can resolve at arm's length. The cap and
 // the render scale below it both belong to the perf governor.
@@ -58,6 +62,12 @@ renderer.toneMappingExposure = 1.1;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.getElementById('app').appendChild(renderer.domElement);
+
+// Texture sampling cost and body tessellation are decided before the first
+// canvas is painted / the first squad is built — both are build-time choices
+// the governor cannot revisit mid-match without rebuilding the world.
+setTextureQuality({ anisotropy: perf.settings().aniso });
+setBodyDetail(perf.settings().bodyDetail);
 
 const scene = new THREE.Scene();
 const rng = makeRng(SEED);

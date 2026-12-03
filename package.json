@@ -1,12 +1,14 @@
 {
   "name": "fifacher",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Broadcast-quality football game in Three.js — XFC 27 clubs, adaptive quality",
   "type": "module",
   "scripts": {
     "serve": "python3 -m http.server 8017 --bind 0.0.0.0",
     "shot": "node tools/shot.js",
     "check": "node tools/clubcheck.mjs && node tools/perfcheck.mjs",
+    "tackle": "node tools/tacklecheck.mjs 240 7",
+    "cost": "node tools/rendercost.mjs 640 360 low",
     "sim": "node tools/simcheck.js 180 7",
     "perf": "node tools/perf.js",
     "import:xfc27": "node tools/xfc27-import.mjs",

@@ -14,7 +14,7 @@
 // Bump VERSION on a release that must invalidate everything immediately.
 // ---------------------------------------------------------------------------
 
-const VERSION = 'fifacher-1.1.0';
+const VERSION = 'fifacher-1.2.0';
 const CORE = [
   './', './index.html', './manifest.webmanifest', './sw.js',
   './icon.svg', './favicon-32.png',

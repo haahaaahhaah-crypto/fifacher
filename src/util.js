@@ -191,6 +191,18 @@ export function makeRng(seed) {
 }
 
 /**
+ * Anisotropic filtering is the most expensive thing per fragment on a mobile
+ * GPU, and the grass is a screen-filling plane seen at a grazing angle — exactly
+ * the case that takes the full sample count, on every pixel, for every map.
+ * 8x on a phone is a slideshow; 1x is indistinguishable at broadcast distance.
+ * main.js sets this from the quality tier before any texture is built.
+ */
+let TEX_ANISO = 8;
+export function setTextureQuality({ anisotropy } = {}) {
+  if (anisotropy !== undefined) TEX_ANISO = Math.max(1, anisotropy);
+}
+
+/**
  * Procedural texture from a canvas. draw(ctx2d, w, h) paints it.
  * opts: { colorSpace (default SRGB), wrap (default Repeat for both),
  *         anisotropy (default 8), filter, flipY }
@@ -204,7 +216,7 @@ export function makeCanvasTexture(w, h, draw, opts = {}) {
   tex.colorSpace = opts.colorSpace !== undefined ? opts.colorSpace : THREE.SRGBColorSpace;
   const wrap = opts.wrap !== undefined ? opts.wrap : THREE.RepeatWrapping;
   tex.wrapS = wrap; tex.wrapT = wrap;
-  tex.anisotropy = opts.anisotropy !== undefined ? opts.anisotropy : 8;
+  tex.anisotropy = opts.anisotropy !== undefined ? opts.anisotropy : TEX_ANISO;
   if (opts.filter) { tex.magFilter = opts.filter; tex.minFilter = opts.filter; }
   if (opts.flipY !== undefined) tex.flipY = opts.flipY;
   tex.needsUpdate = true;

@@ -224,8 +224,16 @@ own team has the ball; without that hold the selection snapped straight back to
 the carrier on the very next tick, and since Draguignan dominate possession the
 button looked completely dead.
 
-Off the ball, pass/through presses **contain and tackle**, and shoot commits to a
-**slide tackle** — so the buttons are never dead.
+Off the ball, pass/through presses **contain and take the ball on your feet**, and
+shoot commits to a **slide tackle** — so the buttons are never dead.
+
+The AI defends the same way. `tryTackle()` plays `steal` — a standing poke, feet
+on the ground, and he keeps what he wins — and only lunges into `tackle` (the
+slide) when he is arriving at full tilt and still half a stride out of reach,
+which is a few percent of takeaways. It used to play the slide for *every* steal,
+so a match looked like a highlights reel of carrinhos with defenders permanently
+on the grass. `node tools/tacklecheck.mjs` counts the animations the sim actually
+plays and fails if slides stop being the exception.
 
 Gamepad buttons are bound by **physical position**, not by printed letter, using
 the Gamepad API's standard mapping (`buttons[0]` = bottom, `[1]` = right,
@@ -319,12 +327,16 @@ chain, depth-of-field gather, SMAA, three 3072² floodlight shadow maps. That is
 comfortable 60 fps on a laptop GPU and a slideshow on a phone. `src/perf.js`
 spreads the cost over four tiers and closes the loop around the frame clock.
 
-| Tier | DPR cap | MSAA | Shadow maps | Shadow refresh | DoF taps | SMAA | Bloom | 3D crowd rows | Pose rate |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `ultra` | 2.0 | 4× | 3 × 3072² | 60 Hz | 12 | yes | full | 6 | every frame |
-| `high` (desktop default) | 1.5 | 2× | 2 × 1536² | 30 Hz | 8 | no | half | 4 | 60 Hz |
-| `medium` | 1.25 | off | 1 × 1024² | 24 Hz | 6 | no | half | 3 | 45 Hz |
-| `low` (mobile default) | 1.0 | off | 1 × 768² | 15 Hz | off | no | 0.35× | 2 | 30 Hz |
+| Tier | DPR cap | Min scale | MSAA | Shadow maps | Shadow refresh | DoF taps | Bloom | 3D crowd rows | Upper-tier fans | Aniso | Body detail | Pose rate |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `ultra` | 2.0 | 0.75 | 4× | 3 × 3072² | 60 Hz | 12 | full | 6 | all | 8× | 1.00 | every frame |
+| `high` | 1.5 | 0.65 | 2× | 2 × 1536² | 30 Hz | 8 | half | 3 | all | 4× | 1.00 | 60 Hz |
+| `medium` (desktop start) | 1.25 | 0.55 | off | 1 × 1024² | 24 Hz | 6 | 0.45× | 1 | 1 in 2 | 2× | 0.72 | 45 Hz |
+| `low` (mobile start) | 1.0 | 0.50 | off | 1 × 512² | 12 Hz | off | 0.30× | 0 | 1 in 3 | 1× | 0.50 | 30 Hz |
+
+The desktop start is `medium`, not `high`: the controller climbs to `ultra`
+within a few seconds on a machine that can afford it, and a weak one never has
+to sit through a slideshow first to find out it cannot.
 
 Two levers, in this order:
 
@@ -364,8 +376,53 @@ Three changes carry most of that:
   `teams.update()` still does both, so the headless tools are unchanged.
 - **Shadow maps refresh on the governor's clock**, not every frame. A floodlight
   shadow moving at 30 Hz is indistinguishable from one at 60.
-- **Catch-up is capped at five substeps.** A late frame used to buy itself up to
+- **Catch-up is capped at eight substeps.** A late frame used to buy itself up to
   30 substeps of AI and locomotion, which is how one hitch became a freeze.
+
+### The second pass: it was the crowd, not the post-processing
+
+The first pass left phones still stuttering, so the frame was profiled one
+subsystem at a time (`node tools/rendercost.mjs 640 360 low`). Two things that
+profiler gets right matter more than the numbers: `gl.finish()` does **not**
+block under ANGLE/SwiftShader — only a `gl.readPixels()` drain does, or you time
+command submission and call a two-second frame fast — and a single frame time
+tells you nothing about what to fix. Hiding one subsystem at a time said:
+
+| `low` tier, 640×360 | ms/frame |
+| --- | --- |
+| baseline after the first pass | 1344 |
+| …with the crowd hidden | 759 |
+| …with post-processing off | 1160 |
+
+So bloom and depth of field were never the problem. The bowl was, and four
+changes took it apart:
+
+- **One draw call per stand.** A single `InstancedMesh` spanning the bowl has
+  bounds that contain the pitch, so no camera can reject it: every fan was
+  transformed and rasterised even with three stands behind the lens. That is why
+  `frustumCulled` was off. Bucketing by stand costs three extra calls and lets
+  the frustum do its job.
+- **The seated sprite no longer rasterises its empty headroom.** The atlas cell
+  is authored for the arms-up pose (2.04 m of a 2.22 m cell); a seated fan fills
+  1.46 m. The quad is now trimmed to the pose and only that window is sampled —
+  identical pixels, a third less fill on the most expensive surface in the frame.
+- **Fewer, wider fans in the upper tier**, where a head is two pixels anyway, and
+  a two-quad seat shell instead of a five-quad one. The seating plan, the mosaic
+  and the empty-seat pattern all survive.
+- **The scenery behind the players is Lambert at `low`.** Concrete and steel do
+  not need a GGX lobe per fragment under four shadowed floodlights; the bowl alone
+  was 24% of the frame. The floodlight gobo projection — one extra texture fetch
+  per light per fragment, on every lit pixel — also goes at `low`.
+
+Plus: bodies are lofted ring tubes, so one segment scale halves the cast's
+triangles in **both** the colour and the shadow pass; anisotropic filtering drops
+to 1× (the grass is a screen-filling plane at a grazing angle, i.e. the worst
+case); and the default framebuffer no longer asks for MSAA, because only a
+fullscreen quad ever reaches it — all antialiasing lives in the composer.
+
+Net at `low`: **876k → 495k triangles** and **1344 → 856 ms** on the software
+rasteriser, on top of the first pass. Absolute milliseconds there mean nothing
+for a phone; the ratios do.
 
 `node tools/perfcheck.mjs` drives the governor with synthetic frame times and
 asserts all of the above behaviour without a browser.
@@ -417,7 +474,8 @@ node tools/shot.js "<url>" out.png     # headless 1080p screenshot, reports JS e
 tools/shots.sh shots/rN [seed]         # the ten-angle review set
 node tools/simcheck.js [secs] [seed]   # headless gameplay stats: goals, shape, touches
 node tools/perf.js [cam] [secs] --gpu  # frame timings + real WebGL renderer string
-node tools/rendercost.mjs              # true render cost (gl.finish, ignores vsync)
+node tools/rendercost.mjs [w] [h] [q]  # true render cost, broken down by subsystem
+node tools/tacklecheck.mjs [secs] [seed] # AI takeaways: standing vs slide, asserted
 node tools/makeicons.mjs               # rasterise icon.svg to the PNG icon set
 node tools/voicediag.mjs               # real-browser check of the spoken commentary
 node tools/inputcheck.js               # asserts the keyboard drives the controlled player
@@ -437,7 +495,10 @@ to compile the scene's shaders.
 `perf.js` reports wall-clock frame time, so a backgrounded window shows a
 vsync-locked 30 or 60 fps regardless of load — tell them apart by the spread:
 a GPU-bound scene has p95 well above p50, a throttled one has p95 ≈ p50. Use
-`rendercost.mjs` when you need the real number.
+`rendercost.mjs` when you need the real number: it drains the pipeline with a
+1×1 `readPixels` (a `gl.finish` returns as soon as the commands are queued under
+ANGLE) and re-times the frame with one subsystem disabled at a time, so the
+output is a ranked list of costs instead of a guess.
 
 `tools/critic-brief.md` is the review rubric used to score renders against
 commercial football games.
